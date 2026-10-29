@@ -40,6 +40,8 @@ let pageNo = 0;
 const LOGO = path.join(__dirname, "..", "..", "build", "mase-ppt", "logo-white-trim.png");
 const LOGO_H = 0.34;
 const LOGO_W = 1.597;
+const PHOTO = path.join(__dirname, "assets", "renjialin-photo.png");
+const WECHAT_QR = path.join(__dirname, "assets", "renjialin-wechat-qr.png");
 
 function newSlide() {
   const s = pptx.addSlide();
@@ -187,7 +189,35 @@ function quote(s, str, y, size) {
 }
 
 /* =======================================================================
-   02 议程（清单式，不用表格）
+   02 讲者简介
+   ======================================================================= */
+{
+  const s = newSlide();
+  const top = header(s, "讲者", "任甲林先生简介");
+  const lw = 7.3;
+  text(s, "人物介绍", MX, top + 0.2, lw, 0.36, { fontSize: 18, color: C.GOLD, bold: true });
+  text(
+    s,
+    "麦哲思科技、艾纵企业管理咨询公司创始人\n敏捷性能合弄模型（APH）评估师、教练\n通用软件度量国际协会（COSMIC）实践委员会成员、中国区主席\nCMMI AIM 高成熟度评估师、教员",
+    MX, top + 0.62, lw, 1.5,
+    { fontSize: 15, color: C.TEXT, lineSpacing: 27 }
+  );
+  text(s, "工程经验", MX, top + 2.3, lw, 0.36, { fontSize: 18, color: C.GOLD, bold: true });
+  text(
+    s,
+    "1993-2004年，开发人员，项目经理，研发总监，副总经理\n2005年开始从事咨询，累积为200多家软件企业提供了咨询培训服务\n2007年成立麦哲思科技（北京）有限公司\n2014年出版专著《术以载道-软件过程改进实践指南》\n2020年出版专著《以道御术-CMMI 2.0实践指南》\n2023年出版专著《数以达理-量化研发管理指南》",
+    MX, top + 2.72, lw, 2.3,
+    { fontSize: 15, color: C.TEXT, lineSpacing: 27 }
+  );
+  // 右侧照片（原始比例 4.57 x 5.55）
+  const pw = 3.6;
+  const ph = pw * (5.55 / 4.57);
+  s.addImage({ path: PHOTO, x: 8.6, y: top + 0.2, w: pw, h: ph });
+  footer(s);
+}
+
+/* =======================================================================
+   03 议程（清单式，不用表格）
    ======================================================================= */
 {
   const s = newSlide();
@@ -1116,6 +1146,13 @@ elementSlide(
   rect(s, MX + 0.32, 4.5, 2.2, 0.05, C.GOLD);
   text(s, "从一个场景开始，跑通一遍完整链路。", MX + 0.32, 4.72, 11.4, 0.5, {
     fontSize: 22, color: C.CYAN, bold: true,
+  });
+  // 右侧微信条码（原始比例 856 x 1266）
+  const qw = 1.96;
+  const qh = qw * (1266 / 856);
+  s.addImage({ path: WECHAT_QR, x: 10.45, y: 3.1, w: qw, h: qh });
+  text(s, "微信交流", 10.45, 3.1 + qh + 0.08, qw, 0.3, {
+    fontSize: 14, color: C.MUTED, align: "center",
   });
   text(s, "麦哲思科技 · MASE", MX + 0.3, 6.62, 11, 0.32, { fontSize: 14, color: "7C93B8" });
 }
