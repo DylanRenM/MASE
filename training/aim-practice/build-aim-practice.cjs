@@ -293,22 +293,6 @@ function quote(s, str, y, size) {
 }
 
 /* =======================================================================
-   05 问题换了
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "01 变化", "问题已经换了", null, true);
-  quote(s, "不再是“要不要用 AI”，\n而是“AI 的产出，在什么条件下可以被采信”。", top + 0.5, 30);
-  text(
-    s,
-    "这个问题一旦成立，就必须回答三件事：要求写在哪、证据由谁产生、谁有批准权。\n三件事都不是提示词能回答的。",
-    MX, 4.9, CW, 0.9,
-    { fontSize: 17, color: C.MUTED, lineSpacing: 30 }
-  );
-  footer(s);
-}
-
-/* =======================================================================
    06 五个导入信号
    ======================================================================= */
 {
@@ -446,87 +430,34 @@ function quote(s, str, y, size) {
 }
 
 /* =======================================================================
-   10 DEV 域家底
+   11 AI 参与方式三档
    ======================================================================= */
 {
   const s = newSlide();
-  const top = header(s, "02 AIM", "以 DEV 域为例，看它的家底", "8 个能力域 · 19 个实践域 · 185 条实践");
-  const nums = [
-    ["8", "能力域 Capability Area"],
-    ["19", "实践域 Practice Area"],
-    ["185", "实践 Practice"],
-  ];
-  nums.forEach((n, i) => {
-    const x = MX + 0.2 + i * 4.11;
-    text(s, n[0], x, top + 0.16, 1.1, 0.56, { fontSize: 32, color: C.GOLD, bold: true });
-    text(s, n[1], x + (i === 2 ? 1.16 : 1.0), top + 0.32, 2.7, 0.4, {
-      fontSize: 15, color: C.TEXT,
-    });
-  });
-  const pas = [
-    ["RDM", "TS", "PI", "PQA", "PR", "VV", "EST"],
-    ["PLAN", "MC", "CM", "CAR", "DAR", "PCM", "MPM"],
-    ["PAD", "RSK", "GOV", "II", "OT"],
-  ];
-  const gap = 0.135;
-  const w = (CW - gap * 6) / 7;
-  pas.forEach((row, r) => {
-    row.forEach((pa, i) => {
-      const x = MX + i * (w + gap);
-      const y = top + 1.25 + r * 0.62;
-      roundRect(s, x, y, w, 0.5, r === 2 ? C.PANEL_ALT : C.PANEL, r === 2 ? C.CYAN : C.BORDER);
-      text(s, pa, x, y, w, 0.5, {
-        fontSize: 14, color: C.TEXT, bold: true, align: "center", valign: "middle",
-      });
-    });
-  });
-  text(
-    s,
-    "19 个实践域覆盖需求、技术方案、集成、评审、验证、估算、计划、监控、配置、根因、决策、过程改进、度量、裁剪、风险、治理、创新、培训。",
-    MX, 5.35, CW, 0.75,
-    { fontSize: 15, color: C.MUTED, lineSpacing: 26 }
-  );
-  footer(s);
-}
-
-/* =======================================================================
-   11 三层 + 三档
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "02 AIM", "每个实践域三层，AI 参与方式三档");
-  const lw = 6.6;
-  const rx = MX + lw + 0.3;
-  const rw = W - MX - rx;
-  const left = [
-    ["Intent / Value", "这个实践域要达成什么"],
-    ["Practices（逐条标 L1–L5）", "具体做法与等级归属"],
-    ["AI 语境与必需信息", "用 AI 做时额外需要什么证据"],
-  ];
-  const right = [
+  const top = header(s, "02 AIM", "AI 参与方式三档");
+  const items = [
     ["Support 支持增强", "AI 帮人做一部分，人对结果负责"],
     ["Verified 验证增强", "AI 做，人验证后才采用"],
     ["Autonomous 自主增强", "AI 自主完成，过程受监控"],
   ];
-  left.forEach((b, i) => {
-    const y = top + 0.24 + i * 1.05;
-    roundRect(s, MX, y, lw, 0.9, C.PANEL, C.BORDER);
-    text(s, b[0], MX + 0.2, y + 0.12, lw - 0.4, 0.3, { fontSize: 15, color: C.GOLD, bold: true });
-    text(s, b[1], MX + 0.2, y + 0.46, lw - 0.4, 0.3, { fontSize: 14, color: C.TEXT });
-  });
-  right.forEach((b, i) => {
-    const y = top + 0.24 + i * 1.05;
-    roundRect(s, rx, y, rw, 0.9, C.PANEL_ALT, C.CYAN);
-    text(s, b[0], rx + 0.2, y + 0.12, rw - 0.4, 0.3, { fontSize: 15, color: C.CYAN, bold: true });
-    text(s, b[1], rx + 0.2, y + 0.46, rw - 0.4, 0.3, { fontSize: 14, color: C.TEXT });
+  const w = (CW - 2 * 0.3) / 3;
+  items.forEach((it, i) => {
+    const x = MX + i * (w + 0.3);
+    roundRect(s, x, top + 0.45, w, 2.2, C.PANEL_ALT, C.CYAN);
+    text(s, it[0], x + 0.2, top + 0.7, w - 0.4, 0.36, {
+      fontSize: 18, color: C.CYAN, bold: true,
+    });
+    text(s, it[1], x + 0.2, top + 1.25, w - 0.4, 0.85, {
+      fontSize: 16, color: C.TEXT, lineSpacing: 28,
+    });
   });
   text(
     s,
     "三档不是成熟度阶梯，可以并存：同一个组织里，有的实践是 Support，有的是 Autonomous。",
-    rx, 5.55, rw, 0.75,
-    { fontSize: 14, color: C.MUTED, lineSpacing: 24 }
+    MX, 5.0, CW, 0.5,
+    { fontSize: 16, color: C.TEXT }
   );
-  callout(s, 6.15, "所以评估问的不是“到第几档了”，而是“每档都说得清吗”。", C.CYAN);
+  callout(s, 6.0, "所以评估问的不是“到第几档了”，而是“每档都说得清吗”。", C.CYAN);
   footer(s);
 }
 
@@ -618,30 +549,7 @@ function quote(s, str, y, size) {
 }
 
 /* =======================================================================
-   15 MASE 总览：4 / 6 / 8
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "04 MASE", "MASE：把过程写成可执行条件的框架");
-  const rows = [
-    ["4", "Agent", "计划统管 / 需求 / 开发 / 质量"],
-    ["6", "阶段", "Proposal → Design → Build → Verify → Retro → Release"],
-    ["8", "元素", "原则 / 规则 / Agent / 阶段 / 门禁 / Skill / 输出物 / 工具"],
-  ];
-  rows.forEach((r, i) => {
-    const y = top + 0.4 + i * 1.35;
-    text(s, r[0], MX + 0.2, y, 0.9, 0.7, { fontSize: 40, color: C.GOLD, bold: true });
-    text(s, r[1], MX + 1.35, y + 0.04, 2.0, 0.4, { fontSize: 20, color: C.CYAN, bold: true });
-    text(s, r[2], MX + 1.35, y + 0.48, CW - 1.6, 0.36, { fontSize: 16, color: C.TEXT });
-    if (i < rows.length - 1) {
-      rect(s, MX + 0.2, y + 1.1, CW - 0.4, 0.012, C.BORDER);
-    }
-  });
-  footer(s);
-}
-
-/* =======================================================================
-   16 八元素全景
+   15 八元素全景
    ======================================================================= */
 {
   const s = newSlide();
@@ -667,6 +575,7 @@ function quote(s, str, y, size) {
       fontSize: 14, color: C.TEXT, lineSpacing: 24,
     });
   });
+  callout(s, 6.15, "把过程写成可执行条件的框架", C.CYAN);
   footer(s);
 }
 
@@ -975,61 +884,6 @@ elementSlide(
     "一个框架的价值，一半来自它约束了什么，一半来自它明确不碰什么。",
     MX, 5.75, CW, 0.45,
     { fontSize: 16, color: C.TEXT }
-  );
-  footer(s);
-}
-
-/* =======================================================================
-   33 三个层次
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "05 映射", "MASE 与 AIM 怎么对齐：三个层次", "PA 级全覆盖 19/19，不做 185 条逐条判定");
-  const items = [
-    ["结构层", "AIM 的四层内容\n↔ MASE 的四层治理"],
-    ["实践层", "L1–L3 的 170 条（91.9%）\n↔ MASE 的七个机制"],
-    ["条目层", "每个 PA 取 2–4 条代表性实践\n做机制映射"],
-  ];
-  const w = (CW - 2 * 0.3) / 3;
-  items.forEach((it, i) => {
-    card(s, MX + i * (w + 0.3), top + 0.25, w, 1.85, it[0], [it[1]], {
-      fontSize: 15, lineSpacing: 26, titleSize: 19,
-    });
-  });
-  roundRect(s, MX, 4.75, CW, 1.05, C.PANEL_ALT, C.CYAN);
-  text(s, "明确不做的事", MX + 0.2, 4.9, CW - 0.4, 0.34, {
-    fontSize: 16, color: C.CYAN, bold: true,
-  });
-  text(
-    s,
-    "不做 185 条逐条符合性判定，也不做缺口分析 —— 那是评估机构和组织的职责，不是框架的职责。",
-    MX + 0.2, 5.3, CW - 0.4, 0.36,
-    { fontSize: 14, color: C.TEXT }
-  );
-  footer(s);
-}
-
-/* =======================================================================
-   34 结构层
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "05 映射", "结构层：四层对四层", "先对齐“怎么组织要求”，再谈具体条目");
-  const rows = [
-    ["Intent / Value", "唯一事实来源", "同一信息只写一处，其余引用"],
-    ["Practices 与等级", "三种正交等级", "风险 L1–L4、Profile、门禁强度各管一维"],
-    ["AI 语境信息", "可执行门禁", "AI 要求落成门禁字段与产物，不停留在文字"],
-    ["必需信息与证据", "证据新鲜度", "证据绑定输入指纹，输入变则失效"],
-  ];
-  table(s, MX, top + 0.15, CW, ["AIM 的结构", "MASE 的治理", "对应做法"], rows, {
-    colW: [3.0, 2.6, 6.49],
-    rowH: 0.68,
-  });
-  text(
-    s,
-    "四层能对上的原因：AIM 关心的不是“写没写”，而是“要求能不能被核验”——MASE 的四层治理正是围绕可核验性设计的。",
-    MX, 5.7, CW, 0.6,
-    { fontSize: 16, color: C.TEXT, lineSpacing: 28 }
   );
   footer(s);
 }
