@@ -259,10 +259,59 @@ function quote(s, str, y, size) {
   ];
   const w = (CW - 2 * 0.3) / 3;
   items.forEach((it, i) => {
-    card(s, MX + i * (w + 0.3), top + 0.45, w, 2.7, it[0], [it[1]], {
-      fontSize: 16, lineSpacing: 30, titleSize: 20,
+    card(s, MX + i * (w + 0.3), top + 0.3, w, 2.75, it[0], [it[1]], {
+      fontSize: 16, lineSpacing: 28, titleSize: 20,
     });
   });
+
+  // 更根本的变化：各阶段相对工作量换了位（示意）
+  const by = 4.92;
+  const bh = 1.55;
+  roundRect(s, MX, by, CW, bh, C.PANEL, C.BORDER);
+  text(s, "更根本的变化：各阶段的相对工作量换了位（示意）", MX + 0.2, by + 0.13, CW - 0.4, 0.32, {
+    fontSize: 16, color: C.GOLD, bold: true,
+  });
+  const labelW = 2.05;
+  const barX = MX + 0.2 + labelW;
+  const barW = CW - 0.4 - labelW;
+  const segGap = 0.08;
+  const rows = [
+    ["手搓代码时代", [["编码（最大）", 0.56, C.GOLD], ["测试（次之）", 0.28, C.PANEL_ALT], ["需求（最少）", 0.16, C.PANEL_ALT]]],
+    ["AI 辅助之后", [["需求（最大）", 0.42, C.CYAN], ["测试（次之）", 0.34, C.PANEL_ALT], ["编码（最少）", 0.24, C.PANEL_ALT]]],
+  ];
+  rows.forEach((row, r) => {
+    const y = by + 0.55 + r * 0.5;
+    text(s, row[0], MX + 0.2, y, labelW - 0.1, 0.4, {
+      fontSize: 14, color: C.MUTED, valign: "middle",
+    });
+    let x = barX;
+    row[1].forEach((seg) => {
+      const sw = (barW - segGap * (row[1].length - 1)) * seg[1];
+      roundRect(s, x, y, sw, 0.4, seg[2], seg[2] === C.PANEL_ALT ? C.BORDER : seg[2]);
+      text(s, seg[0], x, y, sw, 0.4, {
+        fontSize: 14,
+        color: seg[2] === C.PANEL_ALT ? C.TEXT : C.BG,
+        bold: seg[2] !== C.PANEL_ALT,
+        align: "center",
+        valign: "middle",
+      });
+      x += sw + segGap;
+    });
+  });
+
+  s.addNotes(
+    "【第 4 页备注】\n\n" +
+    "一、「交付物 → 证据」卡片的准确含义\n" +
+    "1) 结论的载体变了：过去作者是人，「我做完了」这句话本身就构成结论——能力和责任都能追溯到具体的人，大家默认他不会瞎说。现在代码由 AI 生成，“做完了”只代表提交动作结束，不代表结果正确，也没人能对“它是怎么来的”负责。所以这句话不能再当结论用。\n" +
+    "2) 什么才算结论：别人能独立重走一遍。「可复现」不是“我有记录”，而是对方不看结论、不听解释，仅凭记录就能独立走到同一个判断。要求三样东西同时在场：输入留痕（依据哪一版需求/规格，输入变了结论即失效）、过程留痕（怎么跑的、谁评审的、门禁判了什么）、判定留痕（判定标准与结论怎么得出的）。\n" +
+    "3) 反过来，只能靠当事人口头表态确认的（访谈里说“我测过了”、聊天里一句“OK”），本质上不可复现，因此不算证据——这也是 AIM 评估禁止“验证”法取证的原因。\n" +
+    "4) 一句话：不问“你做完了吗”，只问“凭什么说做完了”。\n\n" +
+    "二、更根本的一层：工作量分布模型变了（页面底部对比条）\n" +
+    "1) 手搓代码时代：编码占大头，测试次之，需求最少。写代码是瓶颈，人的产出速度有限，所以过程管理主要在管“写”。\n" +
+    "2) AI 辅助之后：编码不再是瓶颈。需求成为最大工作量——要说清做什么、边界在哪、验收标准是什么；测试次之——要证明做对了；编码反而最少。\n" +
+    "3) 三张卡的由来：编码变少 →「谁写 → 谁审」，人的工作转向判断；需求与测试变重 →「交付物 → 证据」，要把要求与验证留成可复现记录；单点效率提升 →「个人效率 → 组织能力」，瓶颈从个人手艺转到组织过程。\n" +
+    "4) 讲法提示：先讲工作量分布，再讲三张卡，听众更容易接受为什么“审”和“证据”成了主线。条带长度表示相对量级，非精确统计，说成“示意”即可。"
+  );
   footer(s);
 }
 
