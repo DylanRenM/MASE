@@ -221,15 +221,14 @@ function quote(s, str, y, size) {
    ======================================================================= */
 {
   const s = newSlide();
-  header(s, "议程", "五个部分");
+  header(s, "议程", "四个部分");
   const items = [
     "AI 智能化编程时代带来的变化",
     "AIM 长啥样",
     "AIM 的评估",
     "AIM 的实现框架：MASE",
-    "MASE 到 CMMI 的映射",
   ];
-  const rowH = 0.88;
+  const rowH = 1.05;
   const y0 = 2.1;
   items.forEach((t, i) => {
     const y = y0 + i * rowH;
@@ -904,48 +903,11 @@ elementSlide(
 }
 
 /* =======================================================================
-   35 实践层：七个机制
+   实践映射案例
    ======================================================================= */
 {
   const s = newSlide();
-  const top = header(s, "05 映射", "实践层：七个机制覆盖 L1–L3", "170 条实践，占全部 185 条的 91.9%");
-  const items = [
-    ["双向追踪", "需求 → 设计 → 代码 → 测试"],
-    ["分级 TDD", "按风险决定测试强度"],
-    ["影响链", "改什么、谁受影响、谁要复核"],
-    ["三域异常", "输入 / 依赖 / 内部状态"],
-    ["硬门禁", "证据不过不许往下走"],
-    ["根因分析", "修机制，不打补丁"],
-    ["变更治理", "轨道级别与仓库边界"],
-  ];
-  const gap = 0.24;
-  const w = (CW - gap * 3) / 4;
-  items.forEach((it, i) => {
-    const x = MX + (i % 4) * (w + gap);
-    const y = top + 0.3 + Math.floor(i / 4) * 1.35;
-    roundRect(s, x, y, w, 1.18, C.PANEL, C.BORDER);
-    text(s, it[0], x + 0.18, y + 0.14, w - 0.36, 0.34, {
-      fontSize: 16, color: C.GOLD, bold: true,
-    });
-    text(s, it[1], x + 0.18, y + 0.54, w - 0.36, 0.56, {
-      fontSize: 14, color: C.TEXT, lineSpacing: 22,
-    });
-  });
-  text(
-    s,
-    "为什么重点在 L1–L3：它们是“把事做对”的基础，也是 AI 最容易失守的地方；L4–L5 的 15 条另行按度量与根因机制处理。",
-    MX, 5.0, CW, 0.8,
-    { fontSize: 16, color: C.TEXT, lineSpacing: 28 }
-  );
-  footer(s);
-}
-
-/* =======================================================================
-   36 条目级示例
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "05 映射", "条目级：举几个能对上的例子", "每条都指向一个可核验的机制，而不是一句口号");
+  const top = header(s, "04 MASE", "实践映射案例", "每条都指向一个可核验的机制，而不是一句口号");
   const rows = [
     ["CM 2.6", "配置审计", "input_digest 逐字节新鲜度校验"],
     ["VV 3.1", "验证准则", "API 100% + UI P0 E2E 100% 硬门禁"],
@@ -962,36 +924,6 @@ elementSlide(
   table(s, MX, top + 0.08, CW, ["PA 与条目", "主题", "MASE 中对应的机制"], rows, {
     colW: [2.6, 2.2, 7.29],
     rowH: 0.38,
-  });
-  footer(s);
-}
-
-/* =======================================================================
-   37 三档定位
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "05 映射", "19 个实践域，按默认增强场景定位", "不是覆盖率打分，而是说清“默认怎么用 AI”");
-  const items = [
-    ["Verified", "10 个", "AI 做，人验证后采用"],
-    ["双档并存", "3 个", "VV、PAD、MPM"],
-    ["Autonomous", "2 个", "MC、CM"],
-    ["Support", "4 个", "EST、DAR、OT、GOV"],
-  ];
-  const gap = 0.24;
-  const w = (CW - gap * 3) / 4;
-  items.forEach((it, i) => {
-    const x = MX + i * (w + gap);
-    roundRect(s, x, top + 0.45, w, 2.2, i === 0 ? C.PANEL_ALT : C.PANEL, i === 0 ? C.CYAN : C.BORDER);
-    text(s, it[0], x + 0.18, top + 0.65, w - 0.36, 0.34, {
-      fontSize: 16, color: C.CYAN, bold: true,
-    });
-    text(s, it[1], x + 0.18, top + 1.05, w - 0.36, 0.6, {
-      fontSize: 30, color: C.GOLD, bold: true,
-    });
-    text(s, it[2], x + 0.18, top + 1.75, w - 0.36, 0.55, {
-      fontSize: 14, color: C.TEXT, lineSpacing: 24,
-    });
   });
   footer(s);
 }
