@@ -406,42 +406,6 @@ function quote(s, str, y, size) {
 }
 
 /* =======================================================================
-   08 标准地图
-   ======================================================================= */
-{
-  const s = newSlide();
-  const top = header(s, "02 AIM", "AIM 在标准地图上的位置", null, true);
-  const items = [
-    ["CMMI DEV / SVC", "过程能力底座", false],
-    ["CMMI AIM", "在全部 Practice Area 上\n增加 AI 语境信息", true],
-    ["ISO/IEC 42001", "AI 治理侧", false],
-    ["ISO/IEC 5338", "AI 工程侧", false],
-  ];
-  const gap = 0.24;
-  const w = (CW - gap * 3) / 4;
-  items.forEach((it, i) => {
-    const x = MX + i * (w + gap);
-    roundRect(s, x, top + 0.35, w, 1.6, it[2] ? C.PANEL_ALT : C.PANEL, it[2] ? C.CYAN : C.BORDER);
-    text(s, it[0], x + 0.16, top + 0.55, w - 0.32, 0.4, {
-      fontSize: 16, color: it[2] ? C.CYAN : C.GOLD, bold: true,
-    });
-    text(s, it[1], x + 0.16, top + 1.0, w - 0.32, 0.85, {
-      fontSize: 14, color: C.TEXT, lineSpacing: 24,
-    });
-  });
-  text(
-    s,
-    "AIM 是“在既有模型上加 AI 语境”，不是另起一套模型。已经做过 CMMI 的组织，升级成本主要在语境信息与证据。",
-    MX, 4.45, CW, 0.8,
-    { fontSize: 16, color: C.TEXT, lineSpacing: 28 }
-  );
-  card(s, MX, 5.45, CW, 1.05, "最小可行组合", [
-    "DATA + SEC + DEV 和 / 或 SVC —— 数据、安保、开发（或服务）是必选，其余按情境增减。",
-  ], { fontSize: 15, titleSize: 16, fill: C.PANEL_ALT, border: C.BORDER });
-  footer(s);
-}
-
-/* =======================================================================
    09 两个情境，八个领域
    ======================================================================= */
 {
