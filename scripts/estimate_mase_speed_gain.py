@@ -19,7 +19,11 @@ MIN_PERCENTILE_SAMPLES = 3
 def _automatic_durations(root: Path) -> dict[str, list[float]]:
     durations: DefaultDict[str, list[float]] = defaultdict(list)
     seen: set[Any] = set()
-    for state_path in root.glob("openspec/changes/**/mase-state.yaml"):
+    state_paths = [
+        *root.glob("spec/changes/**/mase-state.yaml"),
+        *root.glob("openspec/changes/**/mase-state.yaml"),
+    ]
+    for state_path in state_paths:
         try:
             state = yaml.safe_load(state_path.read_text(encoding="utf-8")) or {}
         except (OSError, yaml.YAMLError):

@@ -12,6 +12,7 @@ import yaml
 
 from mase_cli.schema import GovernanceError, load_yaml_document, validate_payload
 from mase_cli.config import framework_home
+from mase_cli.layout import layout_for_change
 
 
 PathInput = Union[str, Path]
@@ -398,13 +399,7 @@ def _impact_artifact(change: Path, state: Mapping[str, Any]) -> Path:
 
 
 def _project_root(change: Path) -> Path:
-    if change.parent.name != "changes" or change.parent.parent.name != "openspec":
-        raise GovernanceError(
-            "impact change must be inside openspec/changes",
-            path=change,
-            code="path",
-        )
-    return change.parents[2]
+    return layout_for_change(change).project_root
 
 
 def impact_status(change_dir: PathInput) -> ImpactStatus:
@@ -473,6 +468,7 @@ def reconcile_impact(
     actual_paths: Sequence[str],
     actual_diff_digest: str,
     actual_symbols: Sequence[str] = (),
+    actual_behaviors: Sequence[str] = (),
 ) -> ImpactStatus:
     change = Path(change_dir).expanduser().resolve()
     state_path, state = _state_payload(change)
@@ -502,9 +498,23 @@ def reconcile_impact(
         )
     unplanned = tuple(sorted(set(actual) - planned))
     unplanned_symbols = tuple(sorted(set(realized_symbols) - planned_symbols))
+    behavior_traceability = dict(payload.get("behavior_traceability", {}))
+    realized_behaviors = tuple(dict.fromkeys(str(item) for item in actual_behaviors))
+    planned_behaviors = {
+        str(item) for item in behavior_traceability.get("planned_behaviors", [])
+    }
+    unplanned_behaviors = tuple(sorted(set(realized_behaviors) - planned_behaviors))
+    if behavior_traceability or realized_behaviors:
+        behavior_traceability.update({
+            "status": "expanded" if unplanned_behaviors else "matched",
+            "planned_behaviors": sorted(planned_behaviors),
+            "actual_behaviors": list(realized_behaviors),
+            "unplanned_behaviors": list(unplanned_behaviors),
+        })
+        payload["behavior_traceability"] = behavior_traceability
     reconciliation = dict(payload.get("reconciliation", {}))
     reconciliation.update({
-        "status": "expanded" if unplanned or unplanned_symbols else "matched",
+        "status": "expanded" if unplanned or unplanned_symbols or unplanned_behaviors else "matched",
         "actual_diff_digest": current_diff_digest,
         "actual_paths": list(actual),
         "unplanned_paths": list(unplanned),
@@ -569,6 +579,11 @@ def render_impact_views(change_dir: PathInput) -> tuple[Path, Path, Path]:
         for item in call_graph.get("actual_changes", [])
     ]
     declaration = dict(payload.get("change_declaration", {}))
+    behavior_traceability = dict(payload.get("behavior_traceability", {}))
+    behavior_lines = [
+        f"{item}（{'未计划' if item in behavior_traceability.get('unplanned_behaviors', []) else '已归属'}）"
+        for item in behavior_traceability.get("actual_behaviors", [])
+    ]
     impact_scope = (
         "# 影响范围说明书\n\n"
         f"{digest_line}\n\n"
@@ -591,6 +606,7 @@ def render_impact_views(change_dir: PathInput) -> tuple[Path, Path, Path]:
             *declaration.get("incidental_changes", []),
             *declaration.get("non_spec_changes", []),
         ]) + "\n\n"
+        "## 可观察行为反向归属\n\n" + _bullet(behavior_lines) + "\n\n"
         "## 隐性依赖通道\n\n" + _bullet(implicit) + "\n\n"
         "## 递归终止\n\n" + _bullet(terminations) + "\n\n"
         "## 诊断与剩余风险\n\n"

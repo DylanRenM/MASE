@@ -2,16 +2,25 @@ schema: mase-risk-registry/v1
 triggers:
   historical_behavior_change:
     minimum_profile: lite
-    gates: [impact_analysis, impact_reconcile, related_tests, contract_differential]
+    gates: [impact_analysis, quality_contract, impact_reconcile, quality_reconcile, related_tests, contract_differential]
+  observable_behavior_change:
+    minimum_profile: lite
+    gates: [quality_contract, quality_reconcile, related_tests]
+  reliability_exposure:
+    minimum_profile: lite
+    gates: [quality_contract, quality_reconcile, related_tests]
+  maintainability_risk:
+    minimum_profile: lite
+    gates: [quality_contract, quality_reconcile]
   hidden_dependency:
     minimum_profile: standard
     gates: [impact_analysis, impact_reconcile, impact_review, integration_tests]
   public_contract_change:
     minimum_profile: standard
-    gates: [impact_analysis, impact_reconcile, api_contract, architecture_review, full_chain_smoke, rollback_verification]
+    gates: [impact_analysis, quality_contract, impact_reconcile, quality_reconcile, api_contract, architecture_review, full_chain_smoke, rollback_verification]
   core_algorithm:
     minimum_profile: standard
-    gates: [api_contract, integration_tests, independent_review]
+    gates: [quality_contract, quality_reconcile, api_contract, integration_tests, independent_review]
   cross_system:
     minimum_profile: standard
     gates: [api_contract, integration_tests, full_chain_smoke]
@@ -26,19 +35,19 @@ triggers:
     gates: [architecture_review, impact_review]
   untrusted_input:
     minimum_profile: standard
-    gates: [security_review, related_tests]
+    gates: [quality_contract, quality_reconcile, security_review, related_tests]
   archive_parsing:
     minimum_profile: standard
     gates: [security_review, related_tests]
   concurrency:
     minimum_profile: standard
-    gates: [integration_tests]
+    gates: [quality_contract, quality_reconcile, integration_tests]
   external_dependency:
     minimum_profile: standard
-    gates: [integration_tests]
+    gates: [quality_contract, quality_reconcile, integration_tests]
   persistence:
     minimum_profile: standard
-    gates: [integration_tests]
+    gates: [quality_contract, quality_reconcile, integration_tests]
   irreversible_write:
     minimum_profile: standard
     gates: [security_review]

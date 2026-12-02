@@ -11,11 +11,13 @@ from mase_cli.commands import (
     init_project,
     install_framework,
     metrics,
+    rules_sync,
     status,
     update_project,
 )
 from mase_cli.evidence import load_evidence_detail, record_manual_evidence, run_gate
 from mase_cli.fix import promote_lite_change, start_lite_change
+from mase_cli.layout import candidate_change_path
 from mase_cli.gates import (
     execute_defined_gate,
     freeze_candidate,
@@ -32,7 +34,9 @@ from mase_cli.impact import (
     render_impact_views,
 )
 from mase_cli.release import build_release_plan, load_release_context
+from mase_cli.quality import load_quality_contract, quality_status
 from mase_cli.schema import GovernanceError
+from mase_cli.spec_layout import migrate as migrate_spec_layout
 from mase_cli.state import inspect_change_status
 
 
@@ -74,10 +78,17 @@ def build_parser():
     fix_start = fix_sub.add_parser("start", help="创建 bugfix-lite change.md")
     fix_start.add_argument("name")
     fix_start.add_argument("--dir", "-d", default=".")
-    fix_promote = fix_sub.add_parser("promote", help="无损提升为完整 OpenSpec change")
+    fix_promote = fix_sub.add_parser("promote", help="无损提升为完整 MASE 变更规范 change")
     fix_promote.add_argument("name")
     fix_promote.add_argument("--to", choices=["standard"], default="standard")
     fix_promote.add_argument("--dir", "-d", default=".")
+
+    spec = sub.add_parser("spec", help="管理 MASE 变更规范目录")
+    spec_sub = spec.add_subparsers(dest="spec_command", required=True)
+    spec_migrate = spec_sub.add_parser("migrate", help="迁移历史 openspec/ 布局到 spec/")
+    spec_migrate.add_argument("--dry-run", action="store_true", help="只生成清单，不修改文件")
+    spec_migrate.add_argument("--dir", "-d", default=".")
+    _add_json(spec_migrate)
 
     doc = sub.add_parser("doctor", help="执行非修改式环境预检")
     doc.add_argument("--stack", choices=("generic", "python", "swift"), default="generic")
@@ -121,6 +132,15 @@ def build_parser():
     update.add_argument("--check", dest="check_only", action="store_true")
     update.add_argument("--dry-run", action="store_true")
     update.add_argument("--dir", "-d", default=".")
+
+    rules = sub.add_parser("rules", help="维护 canonical 规则文件与其生成的 IDE 适配器")
+    rules_sub = rules.add_subparsers(dest="rules_command", required=True)
+    rules_sync_parser = rules_sub.add_parser(
+        "sync", help="修复规则自校验哈希并按现行规则重生成 IDE 适配器"
+    )
+    rules_sync_parser.add_argument("--check", dest="check_only", action="store_true")
+    rules_sync_parser.add_argument("--dir", "-d", default=".")
+    _add_json(rules_sync_parser)
 
     install = sub.add_parser("install", help="按 manifest 安装框架运行时")
     install.add_argument("--source", help="MASE 源仓库；默认自动检测当前目录")
@@ -203,11 +223,24 @@ def build_parser():
     impact_reconcile.add_argument("--dir", "-d", default=".")
     impact_reconcile.add_argument("--actual-path", action="append", required=True)
     impact_reconcile.add_argument("--actual-symbol", action="append", default=[])
+    impact_reconcile.add_argument("--actual-behavior", action="append", default=[])
     impact_reconcile.add_argument("--actual-diff-digest", required=True)
     _add_json(impact_reconcile)
     impact_scan = impact_sub.add_parser("scan", help="校验语言适配器的标准扫描结果")
     impact_scan.add_argument("--input", required=True)
     _add_json(impact_scan)
+
+    quality = sub.add_parser("quality", help="校验正确、可靠、优美质量契约")
+    quality_sub = quality.add_subparsers(dest="quality_command", required=True)
+    for command_name, help_text in (
+        ("validate", "校验质量契约 Schema 与行为归属"),
+        ("status", "报告质量契约完成状态"),
+    ):
+        command = quality_sub.add_parser(command_name, help=help_text)
+        command.add_argument("--change", required=True)
+        command.add_argument("--dir", "-d", default=".")
+        command.add_argument("--require-complete", action="store_true")
+        _add_json(command)
 
     return parser
 
@@ -221,7 +254,7 @@ def _state_path(args):
     if getattr(args, "state", None):
         candidate = (root / args.state).resolve()
     else:
-        candidate = root / "openspec" / "changes" / args.change / "mase-state.yaml"
+        candidate = candidate_change_path(root, args.change) / "mase-state.yaml"
     try:
         candidate.relative_to(root)
     except ValueError as exc:
@@ -252,6 +285,25 @@ def _dispatch(args):
         for path in paths:
             print(f"  {path}")
         return paths
+    elif args.command == "spec":
+        if args.spec_command == "migrate":
+            report = migrate_spec_layout(args.dir, dry_run=args.dry_run)
+            if args.json:
+                print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+            else:
+                mode = "dry-run" if report.dry_run else "migrated"
+                print(f"MASE spec layout {mode}: {report.project}")
+                for item in report.moved:
+                    print(f"  move: {item}")
+                for item in report.updated:
+                    print(f"  update: {item}")
+                for item in report.conflicts:
+                    print(f"  ! conflict: {item}")
+                for item in report.recovery:
+                    print(f"  recovery: {item}")
+            if not report.ok:
+                raise SystemExit(EXIT_INCONSISTENT)
+            return report
     elif args.command == "doctor":
         report = doctor.run(args.stack, args.json)
         if not report.ok:
@@ -327,6 +379,11 @@ def _dispatch(args):
         return record
     elif args.command == "update":
         return update_project.run(args)
+    elif args.command == "rules":
+        changes = rules_sync.run(args)
+        if args.check_only and changes:
+            raise SystemExit(EXIT_INCONSISTENT)
+        return changes
     elif args.command == "install":
         return install_framework.run(args)
     elif args.command == "release":
@@ -346,7 +403,7 @@ def _dispatch(args):
             raise GovernanceError(
                 "change name must be a single safe path component", code="invalid_name"
             )
-        report = inspect_change_status(root / "openspec" / "changes" / args.change)
+        report = inspect_change_status(candidate_change_path(root, args.change))
         payload = {
             "change": report.change,
             "release": report.release,
@@ -364,6 +421,28 @@ def _dispatch(args):
             for gate in report.required_gates:
                 if gate.startswith("release_"):
                     print(f"  {gate}: {report.effective_gates.get(gate, 'pending')}")
+        return report
+    elif args.command == "quality":
+        root, state_path = _state_path(args)
+        change = state_path.parent
+        if args.quality_command == "validate":
+            payload = load_quality_contract(change / "quality-contract.yaml")
+            report = quality_status(change, require_complete=args.require_complete)
+        else:
+            payload = None
+            report = quality_status(change, require_complete=args.require_complete)
+        result = report.to_dict()
+        if args.quality_command == "validate":
+            result["valid"] = payload is not None
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(
+                f"Quality status: {report.change} · valid=true · "
+                f"complete={str(report.complete).lower()}"
+            )
+            for issue in report.issues:
+                print(f"  ! {issue}")
         return report
     elif args.command == "impact":
         if args.impact_command == "classify":
@@ -412,6 +491,7 @@ def _dispatch(args):
                 actual_paths=args.actual_path,
                 actual_diff_digest=args.actual_diff_digest,
                 actual_symbols=args.actual_symbol,
+                actual_behaviors=args.actual_behavior,
             )
         elif args.impact_command == "render":
             paths = render_impact_views(change)

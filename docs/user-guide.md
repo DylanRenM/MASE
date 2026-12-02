@@ -2,7 +2,18 @@
 
 ## 设计宗旨
 
-MASE 的宗旨是：**让 Agentic Coding 高效交付正确、健壮、优化且易于维护的代码，确保正确满足需求、软件可靠运行，并持续消除坏味道**。使用时应用 **高效交付、需求正确、运行健壮、质量优化、整洁可维护** 五个结果检查流程取舍，不用少测、跳过评审或生成更多代码冒充高效。
+MASE 的宗旨是：**让 Agentic Coding 高效开发并交付正确、可靠、优美的代码**。使用时按四个维度检查流程取舍：正确性管理需求边界，可靠性管理异常边界，优美性管理软件的易读性与长期可维护性，高效性管理经过验证的交付成本。
+
+每个完整 change 维护 `quality-contract.yaml`；L1/L2 bugfix-lite 先在 `change.md` 维护同构的紧凑字段，提升为标准流程时自动展开。开发期允许未完成项保持 planned，但进入要求完整质量证据的门禁前必须满足：接受行为已验证、实际行为都有 Spec 归属、三类异常域均已评估、维护性阻断已处置、实际 diff 与计划范围匹配。`bindings.diff_paths` 声明本次实际质量验证对象；`mase quality status --require-complete` 会重新计算 Spec、规则、风险、测试清单和这些路径的摘要，任一变化都会使结论过期。
+
+## 选择 Change Mode
+
+完整 change 在 `mase-state.yaml` 和 Proposal 中使用相同的 `change_mode`：
+
+- `baseline`：新项目的首个 change 或首次建立独立 Capability。建立首批需求、设计、测试和门禁事实；仍按风险决定文档和验证深度。
+- `incremental`：已有系统上的需求、缺陷、重构、优化和安全加固。引用既有 Journey、Spec、架构、契约和测试，只记录本次差异、保护不变量、受影响范围和回归范围。
+
+不要用 `baseline` 绕过历史分析；一旦修改已存在运行时代码、契约、配置、Schema、消息或持久化行为，仍执行影响链。Lite `change.md` 是 incremental 的最小路径；提升为完整 change 后补齐基线引用和增量范围。
 
 ## 估算优化收益
 
@@ -28,10 +39,10 @@ mase --version
 ## 创建项目
 
 ```bash
-# 低风险通用项目
+# 低风险通用项目（lite=lightweight 轻量治理：失败成本低，流程最精简）
 mase init demo --stack generic --profile lite
 
-# Python 常规项目；-p/-c 与 v1.3 兼容
+# Python 常规项目（standard=standard 标准治理：真实用户使用，该做的都做到）
 mase init api --stack python --profile standard -p api_pkg -c auth catalog
 
 # 无完整 Xcode 也可先使用 SwiftPM/Command Line Tools
@@ -39,7 +50,7 @@ mase doctor --stack swift
 mase init reader --stack swift --profile standard
 ```
 
-Profile 选择：本地 MVP 用 Lite；UI/文件/并发用 Standard；鉴权/支付/监管/不可逆迁移用 Strict。高风险 capability 会局部升级。
+Profile 按「治理重量」递进选择：本地 MVP/小工具用 **Lite**（lightweight 轻量）；UI/文件解析/外部依赖/并发/持久化用 **Standard**（standard 标准）；鉴权/支付/医疗/金融/监管/不可逆迁移用 **Strict**（heavyweight 重量级）。三个档位是递进包含关系（Standard⊃Lite, Strict⊃Standard），高风险 capability 会局部升级，不改变全局 Profile。
 
 ## 常用命令
 
@@ -50,7 +61,8 @@ Profile 选择：本地 MVP 用 Lite；UI/文件/并发用 Standard；鉴权/支
 | `mase status [--json]` | 汇总所有活动 change、依赖、冲突与基线债务 |
 | `mase status --change NAME` | 从 state+tasks 检查单个 change 一致性 |
 | `mase fix start NAME` | 为 L1/L2 修复创建仅含 `change.md` 的 bugfix-lite 工作流 |
-| `mase fix promote NAME --to standard` | 风险升级时无损生成完整 OpenSpec 工件并保留来源 |
+| `mase fix promote NAME --to standard` | 风险升级时无损生成完整 MASE 变更规范工件并保留来源 |
+| `mase spec migrate --dry-run` | 预览历史 `openspec/` 布局迁移到 `spec/` 的路径、冲突、备份和证据影响 |
 | `mase gate run GATE --change NAME -- COMMAND...` | 执行门禁并原子记录可复现证据 |
 | `mase gate run ... --verbose -- COMMAND...` | 人工调试时流式显示完整门禁输出 |
 | `mase gate plan --change NAME --target development|merge|release|observe [--all] [--json]` | 按可手测、可合并、可发布或观察目标查看必需门禁；`--all` 审计未触发定义和重复测试诊断 |
@@ -72,7 +84,7 @@ Profile 选择：本地 MVP 用 Lite；UI/文件/并发用 Standard；鉴权/支
 | `mase evidence show --change NAME --execution ID --json` | 按需读取一条完整 evidence sidecar |
 | `mase update --dry-run` | 预览 v1.3→v2 迁移 |
 
-`phase` 表示 OpenSpec 工作进度；`verification_milestone` 由新鲜门禁证据派生。`dev_verified` 只表示可启动本地服务和交付手测，不代表已完成生产构建、候选冻结、全量回归或发布审计；`merge_verified` 后才允许冻结候选，发布与观察门禁只在相应目标下执行。
+`phase` 表示 MASE 变更规范工作进度；新项目的变更位于 `spec/changes/`，历史项目的 `openspec/changes/` 继续兼容。`verification_milestone` 由新鲜门禁证据派生。`dev_verified` 只表示可启动本地服务和交付手测，不代表已完成生产构建、候选冻结、全量回归或发布审计；`merge_verified` 后才允许冻结候选，发布与观察门禁只在相应目标下执行。
 
 Profile 是产品/Capability 的基础风险；`change_risk.level` 是本次修改的 L1–L4 治理重量；`impact_analysis.level` 是历史代码波及验证深度 L1–L3，三者不可互相替代。UI 使用 `ui_change_kind: presentation|interaction|journey`，纯展示不触发 P0，关键交互和 journey 才触发。
 
@@ -90,7 +102,7 @@ Profile 是产品/Capability 的基础风险；`change_risk.level` 是本次修�
 6. 将工作拆成纵向任务，每项声明 `reads` 和 `verify`。
 7. RED→GREEN→REFACTOR 只跑相关测试；Capability 边界先按实际 diff 复扫影响范围，再运行互不重复的 integration/security/P0。
 8. 先完成轻量人工确认，再用 `mase gate freeze` 固定最终候选；只对该候选运行 final 全量门禁。
-9. 用 Gate Runner 生成自动 evidence；完整记录写入 `.mase/evidence`，活动状态只保留摘要索引。仅受影响输入、日志、制品或候选变化后重新执行 stale 门禁，完整签名未变时复用 evidence，归档时生成 master 快照。
+9. 用 Gate Runner 生成自动 evidence；完整记录写入 `.mase/evidence`，活动状态只保留摘要索引。仅受影响输入、日志、制品或候选变化后重新执行 stale 门禁，完整签名未变时复用 evidence；新项目归档时生成 `spec/baseline/` 快照，历史项目继续兼容 `openspec/master/`。
 
 ## 影响链分析
 
@@ -141,7 +153,7 @@ final gate 不应在 Build 中用于“看看是否全绿”。先运行 micro/c
 - 读取前运行 `mase context plan --change NAME --read RELATED_PATH --json`，按计划而不是全仓扫描加载文件。
 - 每个任务只读当前 Spec、相关接口/测试、diff 和交接摘要。
 - Skill 先读短路由器，只加载命中的 reference。
-- 默认排除 history、training、framework 演示、产品实例、OpenSpec 归档、`.mase/evidence`、日志、报告和数据目录。
+- 默认排除 history、training、framework 演示、产品实例、规范归档、`.mase/evidence`、日志、报告和数据目录；新旧布局均会排除其归档目录。
 - 平台可通过显式参数、usage JSON 或 `MASE_INPUT_TOKENS`/`MASE_OUTPUT_TOKENS`/`MASE_CACHE_TOKENS` 提供真实用量；没有 usage 时，字符数只能称为 context proxy。
 - Standard 仅在风险命中时做深度安全评审；Strict 独立评审无异议时一轮结束。
 

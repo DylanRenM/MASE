@@ -14,24 +14,24 @@ project/
 ├── .mase.yaml                 # 项目元数据：version/profile/stack
 ├── project-rules.md           # 唯一项目规则源
 ├── AGENTS.md / CLAUDE.md ...  # generated IDE adapters
-├── openspec/
-│   └── changes/{name}/
-│       ├── mase-state.yaml    # change 唯一状态；可绑定 framework_contract
-│       │                      # 发布任务可内嵌可选 Release Overlay
-│       ├── impact-analysis.yaml # 历史行为变更的调用链、分级、测试与回滚事实源
-│       ├── impact-scope.md    # 由影响事实源生成
-│       ├── test-scope.md      # 由影响事实源生成
-│       ├── rollback.md        # 由影响事实源生成
-│       ├── proposal.md
-│       ├── design.md          # Profile/risk 需要时
-│       ├── specs/{capability}/spec.md
-│       └── tasks.md
+├── spec/
+│   ├── changes/{name}/
+│   │   ├── mase-state.yaml    # change 唯一状态；可绑定 framework_contract
+│   │   │                      # 发布任务可内嵌可选 Release Overlay
+│   │   ├── impact-analysis.yaml # 历史行为变更的调用链、分级、测试与回滚事实源
+│   │   ├── impact-scope.md    # 由影响事实源生成
+│   │   ├── test-scope.md      # 由影响事实源生成
+│   │   ├── rollback.md        # 由影响事实源生成
+│   │   ├── proposal.md
+│   │   ├── design.md          # Profile/risk 需要时
+│   │   └── tasks.md
+│   └── capabilities/{capability}/spec.md
 ├── src/ 或 Sources/           # stack adapter 决定
 ├── tests/ 或 Tests/
 └── docs/
 ```
 
-`openspec/master/` 是 archive/release 生成的只读快照，不是开发期双写目录。
+`spec/baseline/` 是 archive/release 生成的只读快照，不是开发期双写目录。历史项目中的 `openspec/master/` 继续按旧布局读取。
 
 三个 Markdown 视图不得独立维护；`mase impact render` 从 `impact-analysis.yaml` 重建并写入相同来源摘要。未修改历史行为的 change 仍需在 state 中完成影响分类或记录结构化豁免。
 
@@ -75,7 +75,7 @@ MASE 框架与采用它开发的真实产品必须使用不同项目根和独立
 - 在 CLI 源码内嵌大段项目模板。
 - 把 Proposal、Specs 和 E2E 报告中的同一场景复制三遍。
 - 把培训 HTML/PPT、历史设计或产品实例作为现行框架规范检索。
-- 把采用 MASE 开发的真实产品源码、需求、OpenSpec 或构建缓存放进 MASE 框架仓库。
+- 把采用 MASE 开发的真实产品源码、MASE 变更规范或构建缓存放进 MASE 框架仓库。
 - 用 `.gitignore` 或 `default_context_excludes` 隐藏已经放入 MASE 的产品、备份或演示目录。
 - 为 Lite 项目创建空的 architecture/detailed-design/contract 文档只为满足目录。
 - 把 Windows、容器、HTTP、数据库或 LLM 假设写成所有发布都必须执行的通用清单。

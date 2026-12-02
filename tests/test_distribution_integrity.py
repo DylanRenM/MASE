@@ -24,11 +24,28 @@ def test_manifest_runtime_is_non_overlapping_and_contains_release_skill():
     assert "skills/webapp-testing/mase-reporter.cjs" in expected
 
 
+def test_frontend_degisn_is_the_only_packaged_frontend_skill():
+    pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    skill = ROOT / "skills" / "frontend-degisn" / "SKILL.md"
+
+    assert skill.is_file()
+    content = skill.read_text(encoding="utf-8")
+    assert "name: frontend-degisn" in content
+    assert "Reference prototype" in content
+    assert "Production Web UI" in content
+    assert "Native UI" in content
+    assert '"share/mase/skills/frontend-degisn"' in pyproject
+    assert '"share/mase/skills/frontend-skill"' not in pyproject
+    assert '"share/mase/skills/frontend-design"' not in pyproject
+    assert not (ROOT / "skills" / "frontend-skill").exists()
+    assert not (ROOT / "skills" / "frontend-design").exists()
+
+
 def test_wheel_manifest_verifier_detects_missing_runtime_file(tmp_path):
     expected = expected_runtime_files(ROOT)
     missing = "skills/release-software/SKILL.md"
-    wheel = tmp_path / "mase-2.4.0-py3-none-any.whl"
-    prefix = "mase-2.4.0.data/data/share/mase/"
+    wheel = tmp_path / "mase-2.5.0-py3-none-any.whl"
+    prefix = "mase-2.5.0.data/data/share/mase/"
     with zipfile.ZipFile(wheel, "w") as archive:
         for relative in sorted(expected - {missing}):
             archive.writestr(prefix + relative, "test")

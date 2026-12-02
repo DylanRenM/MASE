@@ -1,0 +1,1722 @@
+schema: mase-training/v2
+title: MASE v2.5 开发过程框架
+source_version: 2.5.0
+slide_count: 66
+default_track: core
+template:
+  path: training/mase-framework/MASE框架培训讲义V1.pptx
+  sha256: fcdf4bd0b8fe3adb5316c8dbccf6e70d91b0274857a5f97827709053886fe188
+  slides: 37
+output: training/mase-framework/MASE框架培训讲义V2.5.pptx
+forbidden_claims:
+  - 每 20 次对话
+  - 人不读需求文档
+  - 测试绿灯 = 实现正确
+  - GWT 是唯一事实源
+  - 整个流水线的唯一真相源
+  - 六阶段 · 层层递进
+  - cp -r spec/changes/_template/
+  - 所有外部依赖编写验证脚本并跑通
+  - 每个功能必须有自动化测试
+  - 人不需逐行审阅代码
+  - MASE_SOURCE
+  - ../MASE
+  - 相邻 MASE 源码
+  - 六步教学主线
+  - 三 Profile
+  - Release Overlay
+  - Web 验证与 Sandbox
+  - UI contract
+  - P0 journey
+  - P1 regression
+  - 保存 seed
+  - shrink
+  - fixture
+  - adapter
+  - flaky
+  - trace/
+  - AI 写的测试绝不可信
+slides:
+  - number: 1
+    title: MASE v2.5 开发过程框架
+    template_slide: 1
+    updates:
+      - shape: 1
+        slot: title
+        text: MASE v2.5 开发过程框架
+      - shape: 2
+        slot: subtitle
+        text: 四 Agent · 六步开发主线 · 风险自适应 · 契约与证据闭环
+      - shape: 3
+        slot: brand
+        text: MASE (Measures AI Software Engineering) · v2.5.0
+
+  - number: 2
+    title: 为什么需要统一框架
+    template_slide: 2
+    updates:
+      - shape: 3
+        slot: problem-1
+        text: |-
+          过程容易失控
+          AI 写得快，但需求、设计、代码和测试可能各说各话
+      - shape: 5
+        slot: problem-2
+        text: |-
+          小事流程过重
+          所有 change 都套完整设计，时间花在仪式而非风险上
+      - shape: 7
+        slot: problem-3
+        text: |-
+          全绿仍可能误伤
+          新测试证明新增行为，却未必发现旧逻辑、调用边或副作用被削弱
+      - shape: 8
+        slot: goal
+        text: 让 Agentic Coding 高效开发并交付正确、可靠、优美的代码
+
+  - number: 3
+    title: 先记住四个问题
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "深入学习 · 导航"}
+      - {shape: 1, slot: title, text: "先记住四个问题"}
+      - {shape: 2, slot: subtitle, text: "MASE 不是让人背流程；每个 change 都先回答这四个问题"}
+      - {shape: 4, slot: card-1, text: "需求做对了吗\n正确性管理需求边界：新增、保持和明确不做什么"}
+      - {shape: 6, slot: card-2, text: "失败时怎么办\n可靠性管理异常边界：输入、依赖、内部状态"}
+      - {shape: 8, slot: card-3, text: "下次改得动吗\n优美性管理软件的易读性与长期可维护性"}
+      - {shape: 10, slot: card-4, text: "高效性管理经过验证的交付成本\n质量不下降前提下，少等待、少重复、少返工"}
+      - {shape: 12, slot: footer, text: "后续每个机制只回答其中一个问题 · 风险决定验证重量"}
+    notes: |-
+      讲解重点：高效性不是“开发质量”这个质量维度的替代词，也不是少做测试；它指在正确、可靠、优美的质量要求不降低时，用更少的已验证交付成本完成工作。
+      页面内容：本页用四个问题解释四个质量维度。高效性回答“怎样更快交付”：复用仍然新鲜的证据，合并可以合并的检查，减少无意义的上下文往返和重复等待，同时单独观察返工与线上逸出缺陷。
+      讲解提示：可以用一个例子说明：开发阶段的聚焦测试和发布候选的全量回归验证对象不同，不能为了“快”而删掉后者；真正的提速是避免同一候选、同一输入、等价环境下重复跑同一检查。高效性最终看的是交付周期、Token/计算成本、返工率和逸出缺陷，而不是测试数量越少越好。
+
+  - number: 4
+    title: 框架全景 · 六步输出总览
+    template_slide: 3
+    updates:
+      - shape: 0
+        slot: title
+        text: 框架全景 · 六步输出总览
+      - shape: 1
+        slot: subtitle
+        text: 六步开发主线 · 阶段、输出物与用途 · 三种流程档位 · 可选发布附加流程
+      - shape: 3
+        slot: agent-1
+        text: |-
+          A1 计划与统管
+          判断风险 → 选择流程档位 → 维护门禁
+      - shape: 5
+        slot: agent-2
+        text: |-
+          A2 需求
+          目标 → 场景 → Spec / 原型
+      - shape: 7
+        slot: agent-3
+        text: |-
+          A3 开发
+          契约 → RED → 实现
+      - shape: 9
+        slot: agent-4
+        text: |-
+          A4 质量
+          评审 · 验证 · BUG 闭环
+      - shape: 12
+        slot: phase-1
+        text: 阶段 1：需求 | proposal.md / specs / 测试设计
+      - shape: 13
+        slot: phase-1-pdca
+        text: 确认范围与可测试行为
+        font_sizes: [12]
+      - shape: 16
+        slot: phase-2
+        text: 阶段 2：设计 | 设计包 / 复用清单 / tech-feasibility.md（按需）
+      - shape: 17
+        slot: phase-2-pdca
+        text: 明确边界、复用与实现任务
+        font_sizes: [12]
+      - shape: 20
+        slot: phase-3
+        text: 阶段 3：构建 | 源码 / 测试 / dev_verified
+      - shape: 21
+        slot: phase-3-pdca
+        text: 实现增量，尽早得到反馈
+        font_sizes: [12]
+      - shape: 24
+        slot: phase-4
+        text: 阶段 4：验证 | 门禁证据 / 验证报告 / 候选
+      - shape: 25
+        slot: phase-4-pdca
+        text: 确认行为、差异与回归
+        font_sizes: [12]
+      - shape: 28
+        slot: phase-5
+        text: 阶段 5：复盘 | 复盘记录 / 改进项
+      - shape: 29
+        slot: phase-5-pdca
+        text: 沉淀改进，推动框架演进
+        font_sizes: [12]
+      - shape: 32
+        slot: phase-6
+        text: 阶段 6：完成 | 完成证据 / 用户操作说明（按需）
+      - shape: 33
+        slot: phase-6-pdca
+        text: 关闭变更，支持交付与恢复
+        font_sizes: [12]
+
+  - number: 5
+    title: MASE 宗旨 · 六项核心原则
+    template_slide: 4
+    updates:
+      - shape: 1
+        slot: title
+        text: MASE 宗旨 · 六项核心原则
+    principles:
+      - number: "01"
+        title: 风险自适应
+        description: 按项目特征、变更风险和命中能力决定流程与门禁
+      - number: "02"
+        title: 按风险协同
+        description: 明确 Agent 职责；风险升高时增加独立判断，工作包可并行
+      - number: "03"
+        title: 需求必须可测试
+        description: Spec 与测试共同设计；每项承诺都有可验收场景
+      - number: "04"
+        title: 未知先做预研
+        description: 仅对未知工具链、外部依赖或高风险边界建立可复现证据
+      - number: "05"
+        title: 契约定义边界
+        description: 接口从已确认 Spec 提炼输入、输出、失败语义和不变量
+      - number: "06"
+        title: 测试、门禁与复盘闭环
+        description: 先失败后实现；以新鲜证据验证，复盘推动框架演进
+
+  - number: 6
+    title: 原则展开一：风险适配与协同开发
+    template_slide: 5
+    updates:
+      - shape: 1
+        slot: title
+        text: 原则展开一：风险适配与协同开发
+      - shape: 3
+        slot: rule-1
+        text: |-
+          先判流程档位
+          项目与 Capability 的长期风险决定 Lite / Standard / Strict
+      - shape: 5
+        slot: rule-2
+        text: |-
+          再评估本次变更
+          Change Risk 与影响等级分开，决定治理重量
+      - shape: 7
+        slot: rule-3
+        text: |-
+          命中风险再升级
+          输入域 · 依赖域 · 内部状态域；高风险只能加门禁
+      - shape: 9
+        slot: rule-4
+        text: |-
+          A1 统筹
+          决定档位、门禁计划和角色路由
+      - shape: 11
+        slot: rule-5
+        text: |-
+          A2 确认行为
+          澄清需求、验收和测试设计
+      - shape: 13
+        slot: rule-6
+        text: |-
+          A3 构建增量
+          按工作包实现、测试和留证
+      - shape: 15
+        slot: rule-7
+        text: |-
+          A4 独立验证
+          评审质量、风险与完成证据
+      - shape: 17
+        slot: rule-8
+        text: |-
+          可以并行，但有前提
+          共享事实；前置依赖和门禁不得跳过
+
+  - number: 7
+    title: 原则展开二：需求、预研、契约与测试
+    template_slide: 6
+    updates:
+      - shape: 1
+        slot: title
+        text: 原则展开二：需求、预研、契约与测试
+      - shape: 2
+        slot: subtitle
+        text: 需求不是单独的文档：它定义可验证的行为，并约束设计与测试
+      - shape: 5
+        slot: requirement-vv
+        text: |-
+          需求与测试同源
+          Spec 定义可验收场景；正向需求覆盖、反向行为归属
+      - shape: 8
+        slot: design-vv
+        text: |-
+          未知才做技术预研
+          外部依赖、未知工具链或高风险边界才做可复现 POC；已验证事实直接引用
+      - shape: 11
+        slot: implementation-vv
+        text: |-
+          契约先于实现
+          公共接口的输入、输出、失败语义和不变量来自 Spec，并转成契约测试
+
+  - number: 8
+    title: 原则展开三：验证与演进
+    template_slide: 7
+    updates:
+      - shape: 1
+        slot: title
+        text: 原则展开三：验证与演进
+      - shape: 2
+        slot: subtitle
+        text: 质量不靠末尾检查：开发、合并、发布与复盘各自保留相应证据
+      - shape: 4
+        slot: responsibility-1
+        text: |-
+          开发中：TDD 与自动化
+          先看到失败测试，再做最小实现；聚焦单元与契约测试
+      - shape: 6
+        slot: responsibility-2
+        text: |-
+          交付前：确认与门禁
+          人确认取舍；自动化验证接口、集成、构建和关键旅程
+      - shape: 8
+        slot: responsibility-3
+        text: |-
+          完成后：复盘与演进
+          复盘风险、质量、效率和失败模式；将有效改进沉淀为框架规则
+      - shape: 9
+        slot: responsibility-summary
+        text: 人做边界与取舍，Agent 做分析与实现，自动化提供可复用证据；复盘推动 MASE 自我演进
+
+  - number: 9
+    title: Agent 层
+    template_slide: 8
+    updates:
+      - shape: 2
+        slot: section-subtitle
+        text: L1/L2 可由一个 Agent 连续推进；L3/L4 才增加独立判断
+      - shape: 3
+        slot: section-note
+        text: A1 按 Capability 决定过程重量 · A2 确认行为 · A3 实现与测试 · A4 独立检查风险
+
+  - number: 10
+    title: 计划与统管
+    template_slide: 9
+    updates:
+      - shape: 3
+        slot: responsibility
+        text: |-
+          核心职责
+          接收变更 → 判断流程档位与影响 → 生成门禁计划 → 路由角色 → 归档
+      - shape: 5
+        slot: abilities
+        text: |-
+          门禁计划
+          影响超限先阻断；其余按风险列出检查、顺序与状态
+      - shape: 6
+        slot: takeaway
+        text: 门禁运行器按规范命令执行检查，并绑定输入、日志、结果和证据
+
+  - number: 11
+    title: 需求
+    template_slide: 10
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 智能体 2
+      - shape: 3
+        slot: requirement-discovery
+        text: |-
+          输入与澄清
+          收集需求、原型、历史规格与测试；批量问影响验收的问题
+      - shape: 5
+        slot: prototype
+        text: |-
+          四层建模
+          目标 → 用户旅程 → 功能需求 → 场景
+      - shape: 7
+        slot: spec
+        text: |-
+          边界与行为
+          明确非目标（明确不做什么）、保护不变量、正常/异常/恢复场景
+      - shape: 8
+        slot: outputs
+        text: 产出：需求提案、规格与测试设计；独立测试用例用 Test ID 追踪；界面变化附原型
+      - shape: 10
+        slot: footer
+        text: 智能体 2 · 需求
+
+  - number: 12
+    title: 开发
+    template_slide: 11
+    updates:
+      - shape: 3
+        slot: research
+        text: |-
+          技术预研
+          只为未知工具链、外部依赖或高风险行为做可重跑的预研验证
+      - shape: 5
+        slot: design
+        text: |-
+          风险与契约驱动设计
+          先锁定变更边界与旧根基；公共边界再定义契约
+      - shape: 7
+        slot: tdd
+        text: |-
+          分级测试驱动开发（TDD）
+          规格 → 契约 → 红灯（RED）→ 最小实现 → 能力验证
+      - shape: 9
+        slot: vv
+        text: 验证与确认：先得到相关红灯（RED），再让可重放证据说话
+      - shape: 10
+        slot: flow
+        text: 影响与预算 → 受保护测试 + 红灯（RED）→ 最小实现 → 实际差异复扫
+      - shape: 11
+        slot: takeaway
+        text: 人确定验收和取舍，AI 完成调研与实现，门禁记录结果
+
+  - number: 13
+    title: 质量
+    template_slide: 12
+    updates:
+      - shape: 3
+        slot: design-review
+        text: |-
+          正确性检查
+          正向覆盖 + 反向归属；无主行为阻断完成
+      - shape: 5
+        slot: ui-review
+        text: |-
+          可靠性检查
+          输入域、依赖域、内部状态域按风险选择策略
+      - shape: 7
+        slot: code-quality
+        text: |-
+          优美性检查
+          信号 → 判断 → 处置；关注易读性和长期可维护性
+      - shape: 9
+        slot: bug-loop
+        text: |-
+          高效性检查
+          开发与交付更快：质量不降，少等待、少重复、少返工
+    notes: |-
+      讲解重点：高效性检查的是“经过验证的交付成本”，不是把质量门槛降低，也不是把开发质量重新评一次。
+      页面内容：四项检查分别回答四个问题。正确性看需求有没有做到、实际行为有没有归属；可靠性看输入、依赖和内部状态出错时能否感知、恢复、隔离或优雅退化；优美性看代码是否易读、职责是否清楚、长期是否容易安全修改；高效性看在前三项不降低的前提下，是否复用了新鲜证据、消除了同候选的重复等待，并把返工和线上逸出缺陷单独度量。
+      讲解提示：高效性要同时看开发效率和交付效率，但“快”必须有证据约束。开发阶段尽早给出可手测的聚焦反馈，合并阶段做适用契约和集成验证，发布阶段再对冻结候选做全量认证；这些阶段验证对象不同，不能简单算成重复。可记录从代码完成到可手测的时间、候选到发布认证的时间、缓存命中率、同候选冗余执行率、返工率和逸出缺陷率。
+
+  - number: 14
+    title: 贯穿案例：订单规则升级
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "深入学习 · 案例"}
+      - {shape: 1, slot: title, text: "贯穿案例：订单规则升级"}
+      - {shape: 2, slot: subtitle, text: "历史订单服务增加新折扣，同时必须保护旧客户端、消息与结算结果"}
+      - {shape: 4, slot: card-1, text: "需求\n会员订单支持分级折扣，旧订单结果不变"}
+      - {shape: 6, slot: card-2, text: "存量\nREST、消息消费者和定时结算都依赖订单模型"}
+      - {shape: 8, slot: card-3, text: "风险\n金额语义、序列化兼容和重复消费可能变化"}
+      - {shape: 10, slot: card-4, text: "目标\n用影响链和证据证明新行为成立且旧根基未削弱"}
+      - {shape: 12, slot: footer, text: "贯穿案例 · 后续页面持续引用"}
+
+  - number: 15
+    title: 阶段层
+    template_slide: 13
+    updates:
+      - shape: 2
+        slot: section-subtitle
+        text: 阶段层：六步开发主线（不是状态枚举）；能连续推进，不是逐级审批
+      - shape: 3
+        slot: section-note
+        text: "Schema 九 phase：draft / proposal / design / build / verify · retro / release / complete / archived"
+        font_sizes: [16]
+
+  - number: 16
+    title: 二维风险模型
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "流程档位与风险"}
+      - {shape: 1, slot: title, text: "二维风险模型：项目基础 + 变更评估"}
+      - {shape: 2, slot: subtitle, text: "先看项目，再看本次风险与范围，最后生成本次门禁"}
+      - {shape: 4, slot: card-1, text: "项目级：基础流程档位\nProfile：Lite / Standard / Strict；决定默认流程重量"}
+      - {shape: 6, slot: card-2, text: "变更级：内在风险\nChange Risk：L1–L4；硬触发会抬高最低门禁"}
+      - {shape: 8, slot: card-3, text: "变更级：影响范围\n历史影响链：看调用方、隐性依赖和系统边界波及多远"}
+      - {shape: 10, slot: card-4, text: "最后：生成本次门禁\nProfile 基线 + 风险下限 + 影响范围 → GatePlan"}
+      - {shape: 12, slot: footer, text: "两个层次：项目级 / 变更级 · 硬触发设下限"}
+    notes: |-
+      讲解重点：这一页分成两个层次。项目级只有一个基础流程档位 Profile；变更级再评估本次修改的内在风险和历史影响范围。二维风险模型指 Profile 与 Change Risk 两个风险维度，不是三个并列等级。
+      页面内容：第一步看项目基础：Lite、Standard、Strict 决定默认需要多少设计、测试和评审。第二步看本次内在风险：Change Risk L1–L4 判断这次改动本身有多危险；认证、密钥、迁移等硬触发会抬高最低门禁。第三步看影响范围：历史影响链追踪调用方、隐性依赖和系统边界，决定旧行为要验证多深。
+      讲解提示：最后不是把几个数字简单相乘，而是合并生成 GatePlan：保留 Profile 的基础要求，满足 Change Risk 和硬触发的最低要求，再补上影响范围要求。可以用“Standard 项目 + L1 小改动 + L3 历史影响”举例：项目基础仍是 Standard，本次改动本身较轻，但因为波及系统边界，仍要增加架构评审、全链路冒烟和回滚验证。Change Mode（baseline / incremental）描述工作对象，不参与风险分级。
+
+  - number: 17
+    title: 变更风险 L1—L4
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "流程档位与风险"}
+      - {shape: 1, slot: title, text: "变更风险 L1—L4"}
+      - {shape: 2, slot: subtitle, text: "风险越高，设计、独立判断与候选认证越深；开发阶段仍从最小验证开始"}
+      - {shape: 4, slot: card-1, text: "L1 低风险\n失败测试、聚焦验证；可在 5 分钟内交付手测"}
+      - {shape: 6, slot: card-2, text: "L2 一般风险\n增加相关契约、集成与正式构建"}
+      - {shape: 8, slot: card-3, text: "L3 高风险\n完整设计、分层测试、一次独立综合审查"}
+      - {shape: 10, slot: card-4, text: "L4 严格风险\n安全、恢复、发布批准与线上观察"}
+      - {shape: 12, slot: footer, text: "L1/L2 不虚构形式化人工证据"}
+
+  - number: 18
+    title: 硬触发与界面三分类
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "流程档位与风险"}
+      - {shape: 1, slot: title, text: "硬触发与界面三分类"}
+      - {shape: 2, slot: subtitle, text: "认证、迁移等风险不能降级；界面变化不再一律运行关键旅程"}
+      - {shape: 4, slot: card-1, text: "至少 L4\n认证、授权、密钥、额度、迁移、不可逆写入"}
+      - {shape: 6, slot: card-2, text: "至少 L3\n公共接口、核心算法、跨系统、并发、持久状态机"}
+      - {shape: 8, slot: card-3, text: "纯展示 / 一般交互\n运行聚焦界面契约或视觉断言"}
+      - {shape: 10, slot: card-4, text: "关键交互 / 业务旅程\n登录、提交、支付、恢复等才强制 P0"}
+      - {shape: 12, slot: footer, text: "硬风险不降级 · 界面验证按行为分类"}
+
+  - number: 19
+    title: 门禁计划如何生成
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "门禁机制"}
+      - {shape: 1, slot: title, text: "门禁计划如何生成"}
+      - {shape: 2, slot: subtitle, text: "门禁计划不展示所有检查，只告诉当前 change 现在要做什么、以后还缺什么"}
+      - {shape: 4, slot: card-1, text: "先看风险\nProfile、Change Risk、影响等级和硬触发决定要检查什么"}
+      - {shape: 6, slot: card-2, text: "再看时点\n现在为手测做什么；合并、发布、观察时再补什么"}
+      - {shape: 8, slot: card-3, text: "避免重复\n前序、覆盖、缓存和候选绑定分别说明，不能混用"}
+      - {shape: 10, slot: card-4, text: "给出下一步\n当前必做检查、预计耗时、阻断原因和最小行动"}
+      - {shape: 12, slot: footer, text: "质量要求不降 · 把等待放到真正需要的时点"}
+
+  - number: 20
+    title: 门禁状态与下一步
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "门禁机制"}
+      - {shape: 1, slot: title, text: "门禁状态与下一步"}
+      - {shape: 2, slot: subtitle, text: "状态不是颜色标签，而是当前输入下可以执行的动作"}
+      - {shape: 4, slot: card-1, text: "可运行 / 可复用\n前序完成；或完整执行签名仍新鲜"}
+      - {shape: 6, slot: card-2, text: "被覆盖\n更严格门禁已包含同一测试对象，保留来源"}
+      - {shape: 8, slot: card-3, text: "延后 / 阻断\n当前时点未到，或前序、候选尚未满足"}
+      - {shape: 10, slot: card-4, text: "过期 / 无效\n输入、环境、日志、制品或候选发生变化"}
+      - {shape: 12, slot: footer, text: "先执行最小下一步 · 不提前刷全量"}
+
+  - number: 21
+    title: 工作包上下文预算
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "效率治理"}
+      - {shape: 1, slot: title, text: "节约 Token：工作包上下文预算"}
+      - {shape: 2, slot: subtitle, text: "只把当前任务需要的内容交给 Agent；少读无关内容，判断不变差"}
+      - {shape: 4, slot: card-1, text: "目标：节约 Token\n只读当前任务需要的 Spec、接口、测试、diff 和交接摘要"}
+      - {shape: 6, slot: card-2, text: "小改动不写大包\n不拆很多无关任务，也不维护大而全的文档包；风险变大再补"}
+      - {shape: 8, slot: card-3, text: "reads 是阅读清单\n任务声明 reads = 本任务要读的文件，不是把整个目录读进来"}
+      - {shape: 10, slot: card-4, text: "超预算先缩范围\n内容太多或 Token 接近上限时，拆小任务或缩小 selector"}
+      - {shape: 12, slot: footer, text: "少读无关内容 · 不重复录入 · Token 用在当前决策"}
+    notes: |-
+      讲解重点：第 21 页只讲一件事：如何节约 Agent 的上下文 Token。它不是让 Agent 少分析，而是让 Agent 少读与当前决策无关的内容。
+      页面内容：默认只读取当前 Spec、相关接口、相关测试、当前 diff 和最近交接摘要。小改动不写大包，意思是不为一个小修复拆出很多无关任务，也不维护一套大而全、重复录入的信息；L1/L2 先用最小的 change.md，只有风险扩大或确实需要时再补充设计和其他产物。任务声明 reads 是“本任务需要读取的文件清单”，不是一个命令，也不是把整个目录或全部历史读进来。
+      讲解提示：超预算是指当前任务需要读取的内容过多，已经接近或超过允许的上下文 Token 预算，或者信息太杂导致 Agent 难以聚焦。处理方式是拆小任务、减少无关文件、缩小 selector，而不是强行把更多内容塞进上下文。这样节约的是输入 Token、重复解释成本和注意力噪声；不代表可以排除当前变更真正需要的接口、测试或受保护历史证据。
+
+  - number: 22
+    title: 活动状态与证据索引
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "效率治理"}
+      - {shape: 1, slot: title, text: "节约时间：活动状态与证据索引"}
+      - {shape: 2, slot: subtitle, text: "减少重复测试和日志等待，让用户更早手测；质量门禁仍然保留"}
+      - {shape: 4, slot: card-1, text: "先看何时可手测\n代码完成到 dev_verified 的时间，衡量早反馈速度"}
+      - {shape: 6, slot: card-2, text: "再看发布要多久\n全量认证仍要做；不提前重复跑，也不把它算成已省掉"}
+      - {shape: 8, slot: card-3, text: "验证条件没变\n不重复跑相同检查；代码、测试、环境变化就重新跑"}
+      - {shape: 10, slot: card-4, text: "分别统计真实成本\n等待时间、重复执行、返工和逸出缺陷分别计算"}
+      - {shape: 12, slot: footer, text: "省重复等待 · 不省质量门禁 · 返工和逸出缺陷不能隐藏"}
+    notes: |-
+      讲解重点：第 22 页只讲一件事：如何节约验证时间和等待时间。它不是要求少做测试，而是把测试放到真正需要的阶段，并避免同一验证对象重复执行。
+      页面内容：第一项指标是从代码完成到 dev_verified（开发已验证、可以交给用户手测）的时间，表示反馈来得有多早。发布阶段仍然要对冻结候选做全量认证，这部分时间不能被“提速”藏掉。只有同一候选、同一输入、等价环境下的重复执行，才可以通过新鲜证据复用来消除。
+      讲解提示：活动状态记录当前门禁是可运行、已通过、可复用、过期还是阻断；证据索引记录状态、耗时、有限失败摘要和完整日志路径，Agent 默认先看摘要，不必每次重新读取整份日志。验证条件没变时可以沿用已有结果；候选、源码、测试、依赖、工具链、fixture/config 或环境发生变化时，就必须重新验证。p50/p90 少于 3 个等价样本时显示 unknown；统计规则放在备注和度量文档中，普通使用者只需记住“样本不足，先不下结论”，不能把低置信度方向当成减少发布门禁的承诺。
+
+  - number: 23
+    title: 目录结构
+    template_slide: 23
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 配置管理
+      - shape: 1
+        slot: title
+        text: 目录结构
+      - shape: 5
+        slot: src-detail
+        text: 产品仓库自有源码；不进入 MASE 框架仓库
+      - shape: 9
+        slot: tests-detail
+        text: 产品仓库自有测试、测试数据与适配器
+      - shape: 11
+        slot: change-dir
+        text: .mase/
+      - shape: 12
+        slot: change-label
+        text: 门禁证据
+      - shape: 13
+        slot: change-detail
+        text: .mase/gates.yaml · tests.yaml · evidence · baseline（Brownfield）
+      - shape: 15
+        slot: mase-dir
+        text: spec/
+      - shape: 16
+        slot: mase-label
+        text: 变更事实
+      - shape: 17
+        slot: mase-detail
+        text: proposal · specs · tasks · mase-state.yaml + framework_contract
+      - shape: 18
+        slot: rules
+        text: 边界：产品独立仓库 | 已安装 CLI + 版本化 Schema | 框架用临时采用项目自测
+    notes: |-
+      讲解重点：这一页讲的是采用 MASE 的项目应该怎样摆放目录和配置，不是泛泛介绍项目组织方式。
+      页面内容：产品源码放在产品自己的 src/，测试和测试数据放在 tests/；.mase/ 是门禁配置与验证证据目录；新项目的 spec/ 是变更事实目录，斜杠表示它是目录，不是单独文件，下面通常有 changes/{name}/，其中存放 proposal、specs、tasks 和 mase-state.yaml 等变更资料。历史项目的 openspec/ 目录继续兼容。
+      讲解提示：把产品代码、测试、MASE 配置、变更文档和框架仓库分开，目的是让每类事实有清晰归属，避免把产品代码复制进 MASE 框架仓库，也避免把门禁证据和需求变更文件混在一起。这里的“配置管理”指目录中的项目配置、门禁配置和变更事实如何分区管理，不是要求学员记住某个固定 IDE 或技术栈目录。
+
+  - number: 24
+    title: 技能矩阵
+    template_slide: 24
+    updates:
+      - shape: 1
+        slot: title
+        text: 技能矩阵
+      - shape: 3
+        slot: requirements
+        text: |-
+          需求阶段
+          brainstorming
+          frontend-degisn
+      - shape: 5
+        slot: design
+        text: |-
+          设计阶段
+          project-planning-expert
+          code-quality-controller
+          flowchart-review
+      - shape: 7
+        slot: build
+        text: |-
+          构建阶段
+          test-driven-development
+          webapp-testing
+          code-review
+          security-review
+      - shape: 9
+        slot: verify
+        text: |-
+          验证阶段
+          bug-fixer
+          flowchart-review（复杂逻辑）
+          code-review（证据复核）
+      - shape: 11
+        slot: complete
+        text: |-
+          发布阶段
+          release-software
+          git-commit
+          code-review（最终复核）
+      - shape: 13
+        slot: footer
+        text: 技能矩阵
+
+  - number: 25
+    title: 两种变更模式
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "六步开发主线"}
+      - {shape: 1, slot: title, text: "两种变更模式"}
+      - {shape: 2, slot: subtitle, text: "先判断是建立基线还是维护增量；选定后，都沿同一条六步开发主线推进"}
+      - {shape: 4, slot: card-1, text: "基线建立模式\n新项目或既有事实不足：建立首批需求、设计、测试与门禁基线"}
+      - {shape: 6, slot: card-2, text: "增量变更模式\n已有可信基线：只维护受影响行为、影响范围与回归证据"}
+      - {shape: 8, slot: card-3, text: "共同输入\n目标、范围、风险和既有事实；先确认哪些行为需要建立或修改"}
+      - {shape: 10, slot: card-4, text: "共同出口\n可消费的规格、任务、测试与证据；再进入同一六步主线持续推进"}
+      - {shape: 12, slot: footer, text: "模式不同，质量边界相同"}
+
+  - number: 26
+    title: 需求提案
+    template_slide: 14
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 1：需求
+      - shape: 1
+        slot: title
+        text: 需求提案
+      - shape: 3
+        slot: discovery
+        text: |-
+          输入与意图
+          目标、用户、约束、成功标准；一次性澄清真正影响验收的问题
+      - shape: 5
+        slot: prototype
+        text: |-
+          基线 / 增量
+          基线建立首批四层模型；增量只修改受影响用户旅程、功能和场景
+      - shape: 7
+        slot: scenarios
+        text: |-
+          边界与场景
+          增量记录非目标（明确不做什么）、保护不变量和回归范围；两种模式均覆盖异常
+      - shape: 9
+        slot: vv
+        text: |-
+          测试与确认
+          用户旅程 GWT 交产品确认；场景 GWT 由需求阶段设计，设计阶段实现自动化
+      - shape: 10
+        slot: outputs
+        text: 产出：需求提案 / 规格 / 测试设计 / 风险与影响摘要；需求与测试共同评审；界面变化附已确认原型
+      - shape: 12
+        slot: footer
+        text: 阶段 1 · 需求提案
+
+  - number: 27
+    title: 需求提案的退出条件
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 1：需求"}
+      - {shape: 1, slot: title, text: "需求提案的退出条件"}
+      - {shape: 2, slot: subtitle, text: "需求阶段结束不是“文档写完”，而是行为可验收、范围受控、可以交接"}
+      - {shape: 4, slot: card-1, text: "目标与层次已确认\n目标可观察；变更层次明确；是否影响用户旅程已判断"}
+      - {shape: 6, slot: card-2, text: "行为可验收\n用户旅程 GWT 已确认；场景 GWT 覆盖正常、边界、失败、恢复"}
+      - {shape: 8, slot: card-3, text: "范围受控\n非目标（明确不做什么）、保护不变量、允许变化已记录；无主行为清零"}
+      - {shape: 10, slot: card-4, text: "风险可交接\n流程档位、变更风险、影响链完成；提案 / 规格 / 任务清单可消费"}
+      - {shape: 12, slot: footer, text: "退出门禁 · 可验收、可追踪、无越界、可交接"}
+
+  - number: 28
+    title: 需求澄清（brainstorming）
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 1：需求 · 技能"}
+      - shape: 1
+        slot: title
+        text: 需求澄清（brainstorming）
+      - shape: 2
+        slot: subtitle
+        text: 把“想做什么”变成团队可以验收、实现和追踪的结果
+      - shape: 4
+        slot: card-1
+        text: |-
+          需求来源
+          用户需求优先；原型、代码、测试用于补充事实
+      - shape: 6
+        slot: card-2
+        text: |-
+          差距清单
+          记录冲突、缺失边界、不安全假设；不让 AI 静默补全
+      - shape: 8
+        slot: card-3
+        text: |-
+          批量澄清
+          一次提出 3—5 个会改变验收结果的问题，减少来回打断
+      - shape: 10
+        slot: card-4
+        text: |-
+          意图先于方案
+          先确认为什么做和成功标准，再讨论技术实现
+
+  - number: 29
+    title: 交互原型（frontend-degisn）
+    template_slide: 26
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 1：需求 · 技能
+      - shape: 1
+        slot: title
+        text: 交互原型（frontend-degisn）
+      - shape: 2
+        slot: subtitle
+        text: 产品有界面且本次变更修改界面时使用，让需求“看得见、点得动”
+      - shape: 4
+        slot: card-1
+        text: |-
+          何时使用
+          界面行为变化必须确认；纯展示变化可走界面契约或视觉断言
+      - shape: 6
+        slot: card-2
+        text: |-
+          核心路径
+          确认主要操作、状态、权限和恢复动作，不追求装饰细节
+      - shape: 8
+        slot: card-3
+        text: |-
+          可见异常
+          空、失败、超时、权限不足和重试状态都要能演示
+      - shape: 10
+        slot: card-4
+        text: |-
+          原型的边界
+          原型呈现已确认需求；冲突时回到目标和规格，不新增未确认功能
+      - shape: 12
+        slot: footer
+        text: 技能 · frontend-degisn
+
+  - number: 30
+    title: 任务与上下文规划
+    template_slide: 27
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 2：设计 · 技能
+      - shape: 1
+        slot: title
+        text: 任务与上下文规划
+      - shape: 2
+        slot: subtitle
+        text: 任务拆成可验收工作包；上下文只带真正需要的信息
+      - shape: 4
+        slot: card-1
+        text: |-
+          基线任务
+          建立首批架构、契约、测试和门禁事实；仍按风险裁剪
+      - shape: 6
+        slot: card-2
+        text: |-
+          增量任务
+          引用既有事实，只拆变化、影响链和回归范围；不重建未受影响设计
+      - shape: 8
+        slot: card-3
+        text: |-
+          上下文路由
+          默认只读当前 Spec、相关接口与测试、diff 和交接摘要
+      - shape: 10
+        slot: card-4
+        text: |-
+          产出 tasks.md
+          每项写清 reads 与 verify，避免“做完但无法验收”
+      - shape: 12
+        slot: footer
+        text: 技能 · project-planning-expert
+
+  - number: 31
+    title: 风险分诊
+    template_slide: 15
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 2：设计
+      - shape: 1
+        slot: title
+        text: 风险分诊
+      - shape: 3
+        slot: lite
+        text: |-
+          轻量档（Lite）
+          例如：文档、小型本地工具；走最短路径和相关测试
+      - shape: 5
+        slot: standard
+        text: |-
+          标准档（Standard）
+          例如：UI、文件、外部依赖、并发或持久化
+      - shape: 7
+        slot: strict
+        text: |-
+          严格档（Strict）
+          例如：鉴权、支付、监管、密钥或不可逆迁移
+      - shape: 9
+        slot: escalation
+        text: |-
+          能力局部升级
+          能力命中高风险时只加深该能力，不能删除硬门禁
+      - shape: 10
+        slot: outputs
+        text: 产出：流程档位 + L1 / L2 / L3 影响等级 + 门禁计划
+      - shape: 12
+        slot: footer
+        text: 阶段 2：设计 · 风险分诊
+
+  - number: 32
+    title: 风险分诊案例
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计"}
+      - {shape: 1, slot: title, text: "风险分诊案例"}
+      - {shape: 2, slot: subtitle, text: "订单折扣同时命中历史行为、公共契约、持久化和异步消息"}
+      - {shape: 4, slot: card-1, text: "历史行为\n触发影响分析和修改后复扫"}
+      - {shape: 6, slot: card-2, text: "公共契约\n触发契约测试、架构评审与全链路验证"}
+      - {shape: 8, slot: card-3, text: "持久化消息\n增加集成测试、兼容样本和副作用预算"}
+      - {shape: 10, slot: card-4, text: "结论\n标准流程档 + L3，不新建第四种流程档位"}
+      - {shape: 12, slot: footer, text: "风险注册表把判断编译成门禁"}
+
+  - number: 33
+    title: 技术预研的停止条件
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计"}
+      - {shape: 1, slot: title, text: "技术预研的停止条件"}
+      - {shape: 2, slot: subtitle, text: "预研只解决未知事实，已验证事实直接引用证据"}
+      - {shape: 4, slot: card-1, text: "需要预研\n未知工具链、外部依赖或高风险行为"}
+      - {shape: 6, slot: card-2, text: "可复现\n记录测试数据、配置、依赖、工具版本、实际结果"}
+      - {shape: 8, slot: card-3, text: "达到目标\n关键可行性问题已有明确证据"}
+      - {shape: 10, slot: card-4, text: "立即停止\n不要为了“更完整”继续消耗上下文和时间"}
+      - {shape: 12, slot: footer, text: "预研回答问题 · 不制造长期分支"}
+
+  - number: 34
+    title: 按风险做设计
+    template_slide: 16
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 2：设计
+      - shape: 1
+        slot: title
+        text: 按风险做设计
+      - shape: 4
+        slot: architecture
+        text: architecture.md
+      - shape: 5
+        slot: architecture-detail
+        text: 先定哪些模块负责什么、哪些失败必须处理、哪些历史行为不能动
+      - shape: 8
+        slot: contract
+        text: contract.md
+      - shape: 9
+        slot: contract-detail
+        text: 对外接口写清能传什么、会返回什么、失败怎样说、哪些规则不变
+      - shape: 13
+        slot: tasks-detail
+        text: 每项任务写清要读什么、改什么、怎样验证
+      - shape: 17
+        slot: specs-detail
+        text: 每项承诺都有实现和测试；新增行为也能回到需求
+      - shape: 20
+        slot: self-review
+        text: 活动：设计自检
+      - shape: 21
+        slot: self-review-detail
+        text: 逐项确认非法输入、依赖失败、并发或状态异常都有预期行为
+      - shape: 23
+        slot: vv
+        font_sizes: [20, 13]
+        text: |-
+          不要求每个功能都采用四类可靠性策略
+          只为命中的风险选择：感知、恢复、隔离、优雅退化
+      - shape: 24
+        slot: exit
+        text: 后续编码、评审或测试用得上，设计才值得保留
+      - shape: 26
+        slot: footer
+        text: 阶段 2：设计 · 按风险设计
+
+  - number: 35
+    title: 设计包按风险增减
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计"}
+      - {shape: 1, slot: title, text: "设计包按风险增减"}
+      - {shape: 2, slot: subtitle, text: "设计不是文档越多越好；只保留后续实现、评审、测试或回滚要用的内容"}
+      - {shape: 4, slot: card-1, text: "小改动\n行为 Spec、测试设计和可执行任务通常足够"}
+      - {shape: 6, slot: card-2, text: "有公共边界\n补充模块决策和接口契约，避免调用方各自猜测"}
+      - {shape: 8, slot: card-3, text: "高风险变更\n再补可行性、架构、详细设计和恢复约束"}
+      - {shape: 10, slot: card-4, text: "删掉无用产物\n没有影响任务、评审、测试或回滚，就不维护它"}
+      - {shape: 12, slot: footer, text: "产物服务决策 · 不服务仪式"}
+
+  - number: 36
+    title: 契约优先
+    template_slide: 28
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 2：设计 · 设计原则
+      - shape: 1
+        slot: title
+        text: 契约优先
+      - shape: 2
+        slot: subtitle
+        text: 先把边界说清楚，再把它变成失败测试
+      - shape: 4
+        slot: card-1
+        text: |-
+          来自规格
+          契约只提炼已确认的行为，不凭空发明默认值或幂等性
+      - shape: 6
+        slot: card-2
+        text: |-
+          四类内容
+          前置条件、后置结果、不变量和错误响应
+      - shape: 8
+        slot: card-3
+        text: |-
+          公共边界必做
+          API 和公共协议必须做契约测试；内部函数按风险
+      - shape: 10
+        slot: card-4
+        text: |-
+          建立追踪
+          规格 ID → 契约 ID → 测试 ID，失败时知道哪条承诺没兑现
+      - shape: 12
+        slot: footer
+        text: 框架规则 · R05 契约边界
+
+  - number: 37
+    title: 契约来自规格
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计"}
+      - {shape: 1, slot: title, text: "契约来自规格"}
+      - {shape: 2, slot: subtitle, text: "契约提炼已确认行为，不能凭接口形式发明幂等、默认值或兼容语义"}
+      - {shape: 4, slot: card-1, text: "前置条件\n哪些输入、权限、状态允许调用"}
+      - {shape: 6, slot: card-2, text: "后置结果\n返回值、状态变化和外部可观察效果"}
+      - {shape: 8, slot: card-3, text: "不变量\n金额、顺序、归属和并发约束"}
+      - {shape: 10, slot: card-4, text: "错误语义\n异常类型、错误响应、重试与原子性"}
+      - {shape: 12, slot: footer, text: "规格 ID → 契约 ID → 测试 ID"}
+
+  - number: 38
+    title: 设计评审
+    template_slide: 29
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 2：设计 · 技能
+      - shape: 1
+        slot: title
+        text: 设计评审
+      - shape: 2
+        slot: subtitle
+        text: 评审不是重复念文档，而是检查方案能否安全实现、验证和长期维护
+      - shape: 4
+        slot: card-1
+        text: |-
+          先看要改多大
+          小改看差异；跨边界看方案；高风险增加独立判断
+      - shape: 6
+        slot: card-2
+        text: |-
+          再看需求有没有落空
+          每项承诺有测试吗？新增行为有需求归属吗？
+      - shape: 8
+        slot: card-3
+        text: |-
+          再看失败时会怎样
+          输入、依赖、状态异常是否按约定处理？不把部分结果冒充完整成功
+      - shape: 10
+        slot: card-4
+        text: |-
+          最后看下次是否改得动
+          职责、命名和耦合是否清楚？有没有为指标强加模式？
+      - shape: 12
+        slot: footer
+        text: 技能 · code-quality-controller
+
+  - number: 39
+    title: 影响链触发与豁免
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "影响链触发与豁免"}
+      - {shape: 2, slot: subtitle, text: "只要会改变已有运行行为、接口、配置、消息或数据，就先问：会影响谁？"}
+      - {shape: 4, slot: card-1, text: "必须执行\n修 BUG、加需求、重构、提性能或加安全导致的历史行为改变"}
+      - {shape: 6, slot: card-2, text: "可豁免\n纯注释、格式和非机器消费文案"}
+      - {shape: 8, slot: card-3, text: "不可豁免\n监控、审计或程序消费的日志变化"}
+      - {shape: 10, slot: card-4, text: "豁免证据\n必须证明没有行为、契约和机器消费变化"}
+      - {shape: 12, slot: footer, text: "先分类 · 再设计与实现"}
+
+  - number: 40
+    title: 显性调用扫描
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "显性调用扫描"}
+      - {shape: 2, slot: subtitle, text: "静态使用关系只是起点，还要记录路径、符号、层级和停止原因"}
+      - {shape: 4, slot: card-1, text: "修改点\n锁定批准文件、符号和禁止范围"}
+      - {shape: 6, slot: card-2, text: "直接调用\nIDE 使用查找、AST 或语言服务器"}
+      - {shape: 8, slot: card-3, text: "继续追踪\n契约或语义变化递归到系统边界"}
+      - {shape: 10, slot: card-4, text: "保存证据\n调用方、深度、路径、能力和终止原因"}
+      - {shape: 12, slot: footer, text: "显性调用不等于完整影响"}
+
+  - number: 41
+    title: 隐性依赖扫描
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "隐性依赖扫描"}
+      - {shape: 2, slot: subtitle, text: "没有普通函数调用边的依赖，往往是历史代码最容易被误伤的地方"}
+      - {shape: 4, slot: card-1, text: "数据通道\nJSON、Protobuf、持久化格式和缓存键"}
+      - {shape: 6, slot: card-2, text: "运行时通道\n代理、切面、反射和依赖注入"}
+      - {shape: 8, slot: card-3, text: "注册通道\n配置、SPI、模板和生成注册表"}
+      - {shape: 10, slot: card-4, text: "异步通道\n消息、定时任务、监听器和回调"}
+      - {shape: 12, slot: footer, text: "每个通道标记已发现、查空、未验证或库外"}
+
+  - number: 42
+    title: 递归停止与人工介入
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "递归停止与人工介入"}
+      - {shape: 2, slot: subtitle, text: "停止必须说得出原因：到入口、出了代码库，还是超过自动分析能力"}
+      - {shape: 4, slot: card-1, text: "正常停止\n到达 REST、消息、任务、监听器或命令入口"}
+      - {shape: 6, slot: card-2, text: "库外停止\n进入第三方依赖或运行时原生类"}
+      - {shape: 8, slot: card-3, text: "深度上限\n三层未到边界，停止自动递归并告警"}
+      - {shape: 10, slot: card-4, text: "人工介入\n判断耦合、拆分、隔离、开关或终止"}
+      - {shape: 12, slot: footer, text: "深度三层未收敛不能宣称分析完整"}
+
+  - number: 43
+    title: L1、L2、L3 验证矩阵
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "L1、L2、L3 验证矩阵"}
+      - {shape: 2, slot: subtitle, text: "影响等级独立于流程档位，用来决定本次历史变更的验证深度"}
+      - {shape: 4, slot: card-1, text: "L1 低影响\n调用方单元测试 + 新旧差异契约"}
+      - {shape: 6, slot: card-2, text: "L2 中影响\nL1 + 适用集成 + AI 差异说明 + 人工影响评审"}
+      - {shape: 8, slot: card-3, text: "L3 高影响\nL2 + 架构评审 + 全链路 + 灰度停止 + 回滚"}
+      - {shape: 10, slot: card-4, text: "独立判断\n低档项目也可能出现 L3 历史契约变更"}
+      - {shape: 12, slot: footer, text: "等级决定深度 · 流程档位决定基础过程"}
+
+  - number: 44
+    title: 波及过大的处置策略
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "波及过大的处置策略"}
+      - {shape: 2, slot: subtitle, text: "调用方超过 10 个、系统边界达到 3 个或隐性依赖不可控时，AI 必须停止"}
+      - {shape: 4, slot: card-1, text: "版本隔离\n新建 V2 与适配层，保留旧消费者"}
+      - {shape: 6, slot: card-2, text: "特性开关\n小范围灰度，设定停止条件后逐步放量"}
+      - {shape: 8, slot: card-3, text: "拆分变更\n把契约、迁移和消费者升级分成可回滚步骤"}
+      - {shape: 10, slot: card-4, text: "终止变更\n风险无法控制时由架构师重新设计"}
+      - {shape: 12, slot: footer, text: "影响超限是决策门禁，不是警告文字"}
+
+  - number: 45
+    title: 修改前分析与修改后复扫
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计 · 影响链"}
+      - {shape: 1, slot: title, text: "修改前分析与修改后复扫"}
+      - {shape: 2, slot: subtitle, text: "先批准准备改什么；完成后再看实际改了什么；两者不一致就回到分析"}
+      - {shape: 4, slot: card-1, text: "开始前\n批准文件、符号、不变量、历史测试和允许的副作用"}
+      - {shape: 6, slot: card-2, text: "编码中\n发现新调用方、边界或副作用，立即回到分析和设计"}
+      - {shape: 8, slot: card-3, text: "完成后\n重算实际路径、符号、调用边和观察到的副作用"}
+      - {shape: 10, slot: card-4, text: "发现不一致\n任何越界都不能靠说明批准，必须补分析和验证"}
+      - {shape: 12, slot: footer, text: "计划不等于事实 · 二者必须对账"}
+
+  - number: 46
+    title: 测试用例设计与追踪
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 2：设计"}
+      - {shape: 1, slot: title, text: "测试用例设计与追踪"}
+      - {shape: 2, slot: subtitle, text: "需求评审就一起确认怎样验收；设计阶段再把已确认场景写成自动化测试"}
+      - {shape: 4, slot: card-1, text: "流程测试用例\n用户旅程端到端 GWT；交产品经理确认业务闭环"}
+      - {shape: 6, slot: card-2, text: "场景测试用例\n场景 GWT；包含功能契约，不另设第三层"}
+      - {shape: 8, slot: card-3, text: "阶段分工\n需求阶段确定验收；设计阶段实现自动化；规格 ID → 测试 ID"}
+      - {shape: 10, slot: card-4, text: "负向保证\n区分新增测试与受保护历史测试；删改基线需理由和审批"}
+      - {shape: 12, slot: footer, text: "独立测试用例用测试 ID 追踪 · 两层测试避免重复堆叠"}
+
+  - number: 47
+    title: 构建
+    template_slide: 17
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 3：构建
+      - shape: 1
+        slot: title
+        text: 构建
+      - shape: 3
+        slot: step-1
+        text: |-
+          先写一个会失败的测试
+          从当前场景或契约选一个可观察行为，先确认红灯（RED）
+      - shape: 5
+        slot: step-2
+        text: |-
+          只改必要代码
+          让当前失败转绿，不顺手扩大范围
+      - shape: 7
+        slot: step-3
+        text: |-
+          小步循环
+          当前测试：红 → 绿 → 重构；每次只解决一个行为
+      - shape: 9
+        slot: step-4
+        text: |-
+          到能力边界再扩展验证
+          回放受保护测试，复扫路径、调用边和副作用
+      - shape: 11
+        slot: step-5
+        text: |-
+          风险命中才加深检查
+          安全、回滚或独立评审只在需要时加入
+      - shape: 13
+        slot: vv
+        font_sizes: [18, 11]
+        text: |-
+          验证与确认：新增测试证明新行为；负向保证保护旧根基
+          还要反向核对实际行为，不能让无主行为混入完成
+      - shape: 14
+        slot: exit
+        text: 聚焦验证通过形成“开发已验证”，即可交给用户本地手测
+      - shape: 16
+        slot: footer
+        text: 阶段 3 · 构建 · 测试驱动开发
+
+  - number: 48
+    title: 分级测试驱动开发与属性测试
+    template_slide: 30
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 3：构建 · 技能
+      - shape: 1
+        slot: title
+        text: 分级测试驱动开发与属性测试
+      - shape: 2
+        slot: subtitle
+        text: 先跑相关检查，能力边界再扩展，最后只验证冻结候选
+      - shape: 4
+        slot: card-1
+        text: |-
+          微循环
+          当前单元 / 契约测试：确认红灯（RED）→ 最小实现 → 重构
+      - shape: 6
+        slot: card-2
+        text: |-
+          属性测试
+          复杂输入、解析、数值边界或状态机命中时使用
+      - shape: 8
+        slot: card-3
+        text: |-
+          可重放失败
+          保存随机种子、工具版本、重放命令和收缩后的最小反例
+      - shape: 10
+        slot: card-4
+        text: |-
+          补充而不替代
+          属性测试补充确定性样例，不能替代规格和典型回归测试
+      - shape: 12
+        slot: footer
+        text: 技能 · test-driven-development
+
+  - number: 49
+    title: 分阶段验证节奏
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 3：构建 · 测试与证据"}
+      - {shape: 1, slot: title, text: "分阶段验证节奏"}
+      - {shape: 2, slot: subtitle, text: "不要把“代码能手测”说成“已经可以发布”；每一步允许做的事不同"}
+      - {shape: 4, slot: card-1, text: "开发已验证\n红灯（RED）、最小实现、聚焦测试；允许本地手测"}
+      - {shape: 6, slot: card-2, text: "合并已验证\n相关契约、集成、构建与适用审查"}
+      - {shape: 8, slot: card-3, text: "发布已就绪\n冻结候选，全量、安全、恢复与发布前检查"}
+      - {shape: 10, slot: card-4, text: "线上已验证 / 已观察\n真实消费者路径与观察窗口"}
+      - {shape: 12, slot: footer, text: "状态拆开 · 昂贵门禁延后 · 质量不降低"}
+
+  - number: 50
+    title: 门禁依赖图与精确复用
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 3：构建 · 测试与证据"}
+      - {shape: 1, slot: title, text: "门禁依赖图与精确复用"}
+      - {shape: 2, slot: subtitle, text: "前序、覆盖、缓存和候选绑定是四种不同关系"}
+      - {shape: 4, slot: card-1, text: "前序关系\n形成无环依赖图，按拓扑顺序给出下一步"}
+      - {shape: 6, slot: card-2, text: "覆盖关系\n测试与输入为超集时，目标显示“被覆盖”"}
+      - {shape: 8, slot: card-3, text: "精确缓存\n绑定源码、测试、锁文件、工具链、配置与环境"}
+      - {shape: 10, slot: card-4, text: "候选绑定\n最终结论只属于同一冻结候选"}
+      - {shape: 12, slot: footer, text: "关系显式 · 来源可审计 · 不误用旧证据"}
+
+  - number: 51
+    title: 验证里程碑时间线
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 3：构建 · 测试与证据"}
+      - {shape: 1, slot: title, text: "验证里程碑时间线"}
+      - {shape: 2, slot: subtitle, text: "过程阶段描述工作进度；验证里程碑描述当前证据允许做什么"}
+      - {shape: 4, slot: card-1, text: "工作中 → 开发已验证\n聚焦测试完成，即可本地手测"}
+      - {shape: 6, slot: card-2, text: "合并已验证 → 候选已冻结\n合并门禁完成后记录候选摘要"}
+      - {shape: 8, slot: card-3, text: "发布已就绪\n对同一候选完成全量、安全和恢复检查"}
+      - {shape: 10, slot: card-4, text: "线上已验证 → 已观察\n真实消费者路径与观察证据闭环"}
+      - {shape: 12, slot: footer, text: "人工确认可选 · 证据状态不可手写"}
+
+  - number: 52
+    title: 验证
+    template_slide: 18
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证
+      - shape: 1
+        slot: title
+        text: 验证
+      - shape: 3
+        slot: bug-loop
+        text: |-
+          BUG 修复闭环
+          失败证据 → 可证伪根因 → 系统修复 → 回归测试 → 同类扫描
+      - shape: 4
+        slot: principles
+        text: 原则：不从猜测改代码 · 不遮蔽症状 · 不漏掉同类风险
+      - shape: 5
+        slot: tools
+        text: 工具：缺陷修复流程 + 相关门禁运行器；三次错误假设后停止并补证据
+      - shape: 7
+        slot: footer
+        text: 阶段 4 · 验证
+
+  - number: 53
+    title: 证据新鲜度闭环
+    template_slide: 21
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证 · 证据
+      - shape: 1
+        slot: title
+        text: 证据新鲜度闭环
+      - shape: 3
+        slot: input-number
+        text: 输入
+        font_sizes: [24]
+      - shape: 4
+        slot: input-title
+        text: 绑定检查范围
+      - shape: 5
+        slot: input-detail
+        text: Spec、行为归属、异常域、维护性结论、影响范围和候选
+      - shape: 7
+        slot: run-number
+        text: 执行
+        font_sizes: [24]
+      - shape: 8
+        slot: run-title
+        text: 执行规范命令
+      - shape: 9
+        slot: run-detail
+        text: 执行规范命令并保存完整日志
+      - shape: 11
+        slot: evidence-number
+        text: 证据
+        font_sizes: [24]
+      - shape: 12
+        slot: evidence-title
+        text: 记录可重放结果
+      - shape: 13
+        slot: evidence-detail
+        text: 记录结果、摘要、依赖锁、工具链、配置、制品和候选
+      - shape: 15
+        slot: freshness-number
+        text: 新鲜度
+        font_sizes: [24]
+      - shape: 16
+        slot: freshness-title
+        text: 变化即重新验证
+      - shape: 17
+        slot: freshness-detail
+        text: Spec、风险、测试或实际差异变化即过期，必须重新验证
+
+  - number: 54
+    title: 需求到证据的追踪链
+    template_slide: 22
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证 · 追踪
+      - shape: 1
+        slot: title
+        text: 需求到证据的追踪链
+      - shape: 2
+        slot: subtitle
+        text: 正向证明承诺已兑现；反向证明实际行为没有越过需求边界
+      - shape: 4
+        slot: spec
+        text: |-
+          正向追踪
+          Spec → 实现 → Test ID → 门禁证据
+      - shape: 6
+        slot: contract-test
+        text: |-
+          反向追踪
+          实际行为 / 副作用 → 已接受 Spec 或质量不变量
+      - shape: 8
+        slot: implementation-evidence
+        text: |-
+          无主行为
+          无法归属就确认、排除或删除；未清零不能完成
+      - shape: 9
+        slot: trace
+        text: 双向追踪 + 稳定 ID + 新鲜证据  |  正确性不是只看测试全绿
+
+  - number: 55
+    title: 网页验证与隔离环境
+    template_slide: 31
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证 · 技能
+      - shape: 1
+        slot: title
+        text: 网页验证与隔离环境
+      - shape: 2
+        slot: subtitle
+        text: 框架定义通用契约；产品维护自己的测试、测试数据和适配器
+      - shape: 4
+        slot: card-1
+        text: |-
+          三层浏览器测试
+          界面契约 · P0 关键旅程 · P1 回归测试
+      - shape: 6
+        slot: card-2
+        text: |-
+          按能力选择 P0
+          已安装 MASE 选测；未映射界面保守执行全部关键旅程
+      - shape: 8
+        slot: card-3
+        text: |-
+          确定性隔离
+          独立服务和数据根；测试数据结构与摘要绑定
+      - shape: 10
+        slot: card-4
+        text: |-
+          自动诊断减负
+          跟踪文件、日志和分类；重试后通过仍记录为不稳定
+      - shape: 12
+        slot: footer
+        text: 技能 · 网页测试
+
+  - number: 56
+    title: 测试去重不降低质量
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 4：验证 · 测试与证据"}
+      - {shape: 1, slot: title, text: "测试去重不降低质量"}
+      - {shape: 2, slot: subtitle, text: "只消除同候选、同输入、等价环境和同一时点的冗余，不删除合理再验证"}
+      - {shape: 4, slot: card-1, text: "稳定 Test ID\n门禁选择最小 node selector，不用整文件代替语义"}
+      - {shape: 6, slot: card-2, text: "包含率诊断\n小集合被大集合完全包含也能被发现"}
+      - {shape: 8, slot: card-3, text: "被覆盖可审计\n完整等价才标记“被覆盖”，保留来源执行"}
+      - {shape: 10, slot: card-4, text: "合理再验证\n开发聚焦与发布候选全量不算重复"}
+      - {shape: 12, slot: footer, text: "同一验证对象冗余为零 · 不同对象各负其责"}
+
+  - number: 57
+    title: 代码评审（code-review）
+    template_slide: 32
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证 · 技能
+      - shape: 1
+        slot: title
+        text: 代码评审（code-review）
+      - shape: 2
+        slot: subtitle
+        text: 围绕受影响行为和当前 diff，给出可执行的分级反馈
+      - shape: 4
+        slot: card-1
+        text: |-
+          正确性
+          需求覆盖和行为归属是否双向闭环？
+      - shape: 6
+        slot: card-2
+        text: |-
+          可靠性
+          三类异常域；显性调用、隐性依赖和调用边差异是否匹配风险？
+      - shape: 8
+        slot: card-3
+        text: |-
+          问题驱动复审
+          首轮无异议即结束；有问题、候选变化或证据失效时继续复审
+      - shape: 10
+        slot: card-4
+        text: |-
+          优美性
+          用信号—判断—处置评估易读性与长期维护成本
+
+  - number: 58
+    title: 安全评审（security-review）
+    template_slide: 33
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证 · 技能
+      - shape: 1
+        slot: title
+        text: 安全评审（security-review）
+      - shape: 2
+        slot: subtitle
+        text: 由风险触发，不是每个标准档 change 都做深度扫描
+      - shape: 4
+        slot: card-1
+        text: |-
+          触发条件
+          不可信输入、归档、鉴权、支付、密钥或迁移
+      - shape: 6
+        slot: card-2
+        text: |-
+          输入与权限
+          注入、越权、租户隔离、资源上限和失败原子性
+      - shape: 8
+        slot: card-3
+        text: |-
+          密钥与日志
+          凭据不落盘、不回显；证据日志必须脱敏
+      - shape: 10
+        slot: card-4
+        text: |-
+          迁移与回滚
+          先 dry-run、备份和分阶段切换，再执行不可逆动作
+
+  - number: 59
+    title: BUG 修复闭环
+    template_slide: 34
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 4：验证 · 技能
+      - shape: 1
+        slot: title
+        text: BUG 修复闭环
+      - shape: 2
+        slot: subtitle
+        text: 先证明为什么坏，再修根因并防止同类问题复发
+      - shape: 5
+        slot: item-1-title
+        text: 失败证据
+      - shape: 6
+        slot: item-1-body
+        text: 先复现或取日志
+      - shape: 9
+        slot: item-2-title
+        text: 根因假设
+      - shape: 10
+        slot: item-2-body
+        text: 必须可证伪
+      - shape: 13
+        slot: item-3-title
+        text: 系统修复
+      - shape: 14
+        slot: item-3-body
+        text: 不遮蔽症状
+      - shape: 17
+        slot: item-4-title
+        text: 回归测试
+      - shape: 18
+        slot: item-4-body
+        text: 固化失败场景
+      - shape: 21
+        slot: item-5-title
+        text: 同类扫描
+      - shape: 22
+        slot: item-5-body
+        text: 扫描三类异常域
+      - shape: 25
+        slot: item-6-title
+        text: 证据更新
+      - shape: 26
+        slot: item-6-body
+        text: 相关 gate 重跑
+      - shape: 29
+        slot: item-7-title
+        text: 停止条件
+      - shape: 30
+        slot: item-7-body
+        text: 三次错假设就补证据
+      - shape: 33
+        slot: item-8-title
+        text: 知识沉淀
+      - shape: 34
+        slot: item-8-body
+        text: 重大重复才记录
+      - shape: 36
+        slot: flow
+        text: |-
+          科学修复流程
+          复现 → 假设 → 验证 → 修根因 → 回归 → 同类扫描 → 更新证据
+
+  - number: 60
+    title: 复盘
+    template_slide: 19
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 5：复盘
+      - shape: 1
+        slot: title
+        text: 复盘
+      - shape: 3
+        slot: collect
+        text: |-
+          收集
+          本轮失败证据、评审意见、最小反例和门禁日志
+      - shape: 5
+        slot: analyze
+        text: |-
+          分析
+          高发缺陷、测试盲区、证据过期原因和流程短板
+      - shape: 7
+        slot: improve
+        text: |-
+          改进
+          更新规则、模板、测试或门禁；不把经验只留在聊天里
+      - shape: 8
+        slot: takeaway
+        text: 重大、重复或可复用的问题才沉淀；小事不强制写复盘报告
+      - shape: 10
+        slot: footer
+        text: 阶段 5 · 复盘
+
+  - number: 61
+    title: 完成
+    template_slide: 20
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 6：完成
+      - shape: 1
+        slot: title
+        text: 完成
+      - shape: 3
+        slot: step-1
+        text: |-
+          确认开发候选稳定
+          无主行为清零；异常与维护性阻断已处置
+      - shape: 5
+        slot: step-2
+        text: |-
+          候选冻结
+          固定代码、影响产物与输入摘要；相关变化使证据过期
+      - shape: 7
+        slot: step-3
+        text: |-
+          最终验证
+          门禁运行器对冻结候选跑一次适用全量测试
+      - shape: 9
+        slot: step-4
+        text: |-
+          发布时启用附加流程
+          仅在打包、发布、部署、线上验证或恢复时启用
+      - shape: 11
+        slot: footer
+        text: 候选 → 制品 → 目标 → 线上 → 观察
+        font_sizes: [13]
+
+  - number: 62
+    title: 提交、发布与证据
+    template_slide: 35
+    updates:
+      - shape: 0
+        slot: section-label
+        text: 阶段 6：完成 · 技能
+      - shape: 1
+        slot: title
+        text: 提交、发布与证据
+      - shape: 2
+        slot: subtitle
+        text: 开发、制品、线上与观察是不同事实；输入变化时证据会过期
+      - shape: 4
+        slot: card-1
+        text: |-
+          提交与不可变制品
+          工作包可回滚；制品绑定身份、来源与最终内容
+      - shape: 6
+        slot: card-2
+        text: |-
+          发布状态
+          candidate_ready / artifact_ready / target_ready
+      - shape: 8
+        slot: card-3
+        text: |-
+          线上验证
+          artifact_ready ≠ live_verified；必须走真实消费者路径
+      - shape: 10
+        slot: card-4
+        text: |-
+          观察与恢复
+          观察窗口结束前保留上一版、备份和恢复控制
+
+  - number: 63
+    title: 发布与恢复演练
+    track: deep-dive
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "阶段 6：完成 · 发布与恢复"}
+      - {shape: 1, slot: title, text: "发布与恢复演练"}
+      - {shape: 2, slot: subtitle, text: "制品就绪、线上可用和观察完成是三个不同事实"}
+      - {shape: 4, slot: card-1, text: "不可变制品\n绑定候选、来源和最终内容摘要"}
+      - {shape: 6, slot: card-2, text: "真实验证\n沿订单消费者路径下单、结算并检查消息"}
+      - {shape: 8, slot: card-3, text: "停止条件\n错误率、金额差异或消息积压越线立即停止"}
+      - {shape: 10, slot: card-4, text: "恢复路径\n切回旧版本，验证数据兼容并保留观察窗口"}
+      - {shape: 12, slot: footer, text: "发布成功 = 真实消费者验证 + 观察 + 可恢复"}
+
+  - number: 64
+    title: 三步启动
+    template_slide: 36
+    updates:
+      - shape: 3
+        slot: step-1
+        text: |-
+          初始化
+          mase init demo --profile standard --stack python
+      - shape: 5
+        slot: step-2
+        text: |-
+          检查并创建 change
+          先写 proposal / specs / tasks，再做影响链分析
+      - shape: 7
+        slot: step-3
+        text: |-
+          按门禁推进
+          mase impact status；再 gate plan / run / freeze
+      - shape: 9
+        slot: command-1
+        text: 命令：mase init
+      - shape: 11
+        slot: command-2
+        text: 迁移：update --dry-run
+
+  - number: 65
+    title: 分组演练与行动清单
+    track: exercise
+    template_slide: 25
+    updates:
+      - {shape: 0, slot: section-label, text: "案例与速查"}
+      - {shape: 1, slot: title, text: "分组演练与行动清单"}
+      - {shape: 2, slot: subtitle, text: "为订单规则升级完成一次从风险判断到候选验证的最小闭环"}
+      - {shape: 4, slot: card-1, text: "练习一\n分别判断基础流程档位、变更风险和影响等级"}
+      - {shape: 6, slot: card-2, text: "练习二\n画出显性、隐性调用链与递归终止点"}
+      - {shape: 8, slot: card-3, text: "练习三\n列出四个时点、门禁依赖图、预算和回滚"}
+      - {shape: 10, slot: card-4, text: "带回团队\n先做一个真实 change，再用证据调整流程重量"}
+      - {shape: 12, slot: footer, text: "风险决定重量 · 契约定义边界 · 证据证明完成"}
+  - number: 66
+    title: 课程总结
+    template_slide: 37
+    updates:
+      - shape: 1
+        slot: title
+        text: 课程总结
+      - shape: 2
+        slot: subtitle
+        text: 正确需求边界 · 可靠异常边界 · 优美易读可维护 · 高效证据成本
+      - shape: 3
+        slot: footer
+        text: MASE v2.5.0  |  正确 · 可靠 · 优美 · 高效

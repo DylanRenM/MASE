@@ -1,0 +1,329 @@
+schema: mase-impact-analysis/v1
+applicability: required
+comparison:
+  baseline: commit:33536ce8d23f108e13a6a8cb788e76c15dd206be
+  diff_digest: planned
+  spec_inputs:
+  - proposal.md
+  - design.md
+  - specs/correct-reliable-beautiful-quality-model/spec.md
+  contract_inputs:
+  - quality-contract.yaml
+adapter:
+  name: generic-manifest
+  version: '1.0'
+  rules_digest: pending
+  confidence: medium
+  inputs:
+  - framework-manifest.yaml
+  - pyproject.toml
+  - package.json
+change_points:
+- id: purpose-contract
+  path: project-rules.md
+  symbol: MASE design purpose and hard rules
+  change_type: external_contract
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+- id: quality-cli
+  path: mase_cli/main.py
+  symbol: build_parser/main quality commands
+  change_type: external_contract
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+- id: impact-reconcile
+  path: mase_cli/impact.py
+  symbol: reconcile_impact observable behavior checks
+  change_type: business_semantics
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+- id: training-generation
+  path: scripts/build_mase_training_deck.py
+  symbol: versioned training source/output resolution
+  change_type: configuration
+  core_path: false
+  call_frequency: low
+  semantics_preserved: false
+  side_effects_preserved: false
+approved_paths:
+- project-rules.md
+- README.md
+- AGENTS.md
+- CLAUDE.md
+- CONVENTIONS.md
+- .github/copilot-instructions.md
+- .mase/gates.yaml
+- agents
+- docs
+- mase_cli
+- profiles
+- schemas
+- templates
+- scripts
+- skills
+- tests
+- training/mase-framework
+- openspec/changes/encode-correct-reliable-beautiful-quality-model
+- framework-manifest.yaml
+- pyproject.toml
+- package.json
+- package-lock.json
+approved_symbols:
+- MASE purpose and quality rules
+- quality contract schema, template and CLI
+- impact reconciliation behavior mapping
+- bugfix-lite quality promotion
+- versioned V2.5 deck build and verification
+forbidden_paths:
+- ../pilot
+- article page cache
+- article screenshots
+- product code or data
+protected_invariants:
+- Profile, Change Risk and impact level remain independent
+- L1/L2 do not gain a mandatory manual review gate
+- API, P0, candidate and release hard gates are not weakened
+- bugfix-lite remains one manually maintained source before promotion
+- MASE V1 and released V2.4 training files remain byte-identical
+- Pilot and all adopting projects remain outside the MASE repository
+call_graph:
+  status: verified
+  reason: 已按实际 diff 复扫 CLI 导入/分发、质量契约、初始化更新和培训生成引用；无未计划调用边
+  baseline_edges: []
+  planned_changes:
+  - operation: add
+    caller: mase_cli.main
+    callee: mase_cli.quality
+    via: direct import and command dispatch
+  - operation: add
+    caller: mase_cli.gates
+    callee: quality-contract.yaml
+    via: freeze completeness check
+  - operation: add
+    caller: init/update/check
+    callee: quality contract template
+    via: manifest canonical route
+  - operation: reroute
+    caller: training build/verify scripts
+    callee: V2.5 source and output
+    via: current version defaults
+  actual_changes:
+  - operation: add
+    caller: mase_cli.main
+    callee: mase_cli.quality
+    via: direct import and command dispatch
+  - operation: add
+    caller: mase_cli.gates
+    callee: quality-contract.yaml
+    via: freeze completeness check
+  - operation: add
+    caller: init/update/check
+    callee: quality contract template
+    via: manifest canonical route
+  - operation: reroute
+    caller: training build/verify scripts
+    callee: V2.5 source and output
+    via: current version defaults
+  unplanned_changes: []
+protected_tests:
+  baseline: commit:33536ce8d23f108e13a6a8cb788e76c15dd206be
+  selectors:
+  - tests/test_mase_impact_analysis.py
+  - tests/test_mase_cli_operations.py
+  - tests/test_mase_profiles.py
+  - tests/test_mase_training_deck.py
+  - tests/test_distribution_integrity.py
+  manifest_digest: sha256:08e210af82b0fa8d2e39f451eeed9785b59a0d336cb147f645adbc4e6e5f5bea
+  changes: []
+effect_budget:
+  status: verified
+  reason: git diff、隔离课件输出和仓库边界复核确认写入仅发生在 MASE 批准路径与本地验证目录
+  allowed:
+    file_reads:
+    - MASE tracked sources
+    - OpenSpec current change
+    - three user-provided article URLs during analysis
+    file_writes:
+    - MASE approved paths
+    - V2.5 generated PPTX
+    - local ignored evidence/build output
+    persistence_writes: []
+    external_calls:
+    - none during framework runtime
+    messages: []
+  forbidden:
+  - Pilot writes
+  - article cache persistence
+  - article screenshot persistence
+  - external publication
+  observed_extra: []
+change_declaration:
+  spec_changes:
+  - new quality model, contract and CLI
+  - observable behavior reconciliation
+  - version 2.5 framework and integrated training deck
+  incidental_changes: []
+  non_spec_changes: []
+behavior_traceability:
+  status: matched
+  planned_behaviors:
+  - cli:quality-validate-status
+  - generated-asset:editable-v2.5-training-deck
+  - process:unowned-behavior-blocks-reconciliation
+  actual_behaviors:
+  - cli:quality-validate-status
+  - process:unowned-behavior-blocks-reconciliation
+  - generated-asset:editable-v2.5-training-deck
+  unplanned_behaviors: []
+callers:
+- id: cli-entry
+  path: pyproject.toml
+  symbol: project.scripts.mase
+  depth: 1
+  first_party: true
+  via: console entry point
+  capability: quality_model
+- id: framework-consumer
+  path: mase_cli/main.py
+  symbol: CLI user
+  depth: 2
+  first_party: false
+  via: command line
+  capability: quality_model
+- id: deck-verifier
+  path: tests/test_mase_training_deck.py
+  symbol: training contract tests
+  depth: 1
+  first_party: true
+  via: direct script assertions
+  capability: training
+implicit_channels:
+- kind: serialization
+  status: discovered
+  risk: controlled
+  evidence: YAML quality/impact/state artifacts validated by JSON Schema
+- kind: configuration_spi
+  status: discovered
+  risk: controlled
+  evidence: framework-manifest and project metadata route runtime resources
+- kind: generated_registration
+  status: discovered
+  risk: controlled
+  evidence: IDE adapters and generated PPTX derive from canonical sources
+- kind: template
+  status: discovered
+  risk: controlled
+  evidence: init/update and full changes consume versioned templates
+- kind: reflection
+  status: checked_empty
+  risk: controlled
+- kind: proxy_aop
+  status: checked_empty
+  risk: controlled
+- kind: message_event
+  status: checked_empty
+  risk: controlled
+- kind: scheduled_job
+  status: checked_empty
+  risk: controlled
+- kind: async_callback
+  status: checked_empty
+  risk: controlled
+boundaries:
+- id: cli-boundary
+  kind: cli
+  path: mase_cli/main.py
+  depth: 2
+- id: repository-boundary
+  kind: other
+  path: framework-manifest.yaml
+  depth: 2
+terminations:
+- branch: cli-entry-to-consumer
+  reason: system_boundary
+  depth: 2
+- branch: manifest-to-adopting-project
+  reason: repository_boundary
+  depth: 2
+- branch: training-verifier
+  reason: direct_caller
+  depth: 1
+classification:
+  level: L3
+  reasons:
+  - public CLI and framework process contract change
+  - framework runtime and distribution change
+  - generated training contract change
+decision:
+  status: proceed
+  strategy: versioned MASE 2.5 capability with protected 2.4 rollback baseline
+verification:
+  test_types:
+  - unit
+  - contract_differential
+  - integration
+  - full_chain_smoke
+  - full_regression
+  tests:
+  - tests/test_mase_quality_model.py
+  - tests/test_mase_impact_analysis.py
+  - tests/test_mase_cli_operations.py
+  - tests/test_mase_profiles.py
+  - tests/test_mase_training_deck.py
+  - tests/test_distribution_integrity.py
+  fixture_sources:
+  - accepted OpenSpec scenarios
+  - existing framework regression
+  - protected V2.4 deck
+  expected_differences:
+  - MASE version and current deck advance from 2.4 to 2.5
+  - canonical purpose vocabulary changes
+  side_effect_isolation: 课件只写 V2.5 输出；测试使用 tmp_path；不修改采用项目
+recovery:
+  strategy: revert 2.5 change and continue distributing immutable v2.4.0 assets
+  data_compatibility: quality-contract.yaml is additive; older MASE ignores the unconsumed
+    file and no product state migrates
+  stop_conditions:
+  - protected V1/V2.4 digest changes
+  - Pilot path touched
+  - hard gate weakened
+  - quality contract cannot remain risk-adaptive
+reconciliation:
+  status: matched
+  actual_diff_digest: 1619f6ab606b042f28deec7e1c79f84ace30b5cb191848f8b27c39265b6b8c45
+  actual_paths:
+  - .github/copilot-instructions.md
+  - .mase/gates.yaml
+  - AGENTS.md
+  - CLAUDE.md
+  - CONVENTIONS.md
+  - README.md
+  - agents
+  - docs
+  - framework-manifest.yaml
+  - mase_cli
+  - package-lock.json
+  - package.json
+  - profiles
+  - project-rules.md
+  - pyproject.toml
+  - schemas
+  - scripts
+  - skills
+  - templates
+  - tests
+  - training/mase-framework
+  unplanned_paths: []
+  actual_symbols: []
+  unplanned_symbols: []
+residual_risks:
+- article concepts require project-specific calibration; core avoids universal numeric
+  thresholds
+- exact AST behavior extraction remains adapter-dependent and generic fallback needs
+  human review

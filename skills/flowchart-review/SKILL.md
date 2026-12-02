@@ -10,7 +10,7 @@ description: 将代码或设计逻辑图形化为交互式流程图（Mermaid）
 ## 适用场景
 
 - 状态机、并发时间线、三个以上业务分支或跨模块所有权确实难以线性评审时
-- Verify 阶段：对照项目的设计文档（`openspec/changes/{name}/detailed-design.md` + `architecture.md`）检查代码实现逻辑是否偏离设计
+- Verify 阶段：对照项目的设计文档（新项目为 `spec/changes/{name}/detailed-design.md` + `architecture.md`；历史项目兼容 `openspec/changes/{name}/...`）检查代码实现逻辑是否偏离设计
 - Build 阶段：复杂模块实现前先画流程图理解设计意图
 - 任何需要"检查代码是否按设计走"的时刻
 
@@ -25,7 +25,7 @@ description: 将代码或设计逻辑图形化为交互式流程图（Mermaid）
 ## 阶段一：判断来源
 
 - **有代码时**：读取当前会话已修改/创建的相关代码文件作为输入源
-- **无代码时**：读取项目的设计文档作为输入源（`openspec/changes/{name}/detailed-design.md` 或 `architecture.md`）
+- **无代码时**：读取项目的设计文档作为输入源（优先 `spec/changes/{name}/detailed-design.md`，历史项目使用 `openspec/changes/{name}/detailed-design.md` 或 `architecture.md`）
 
 ## 阶段二：生成 Mermaid 流程图
 

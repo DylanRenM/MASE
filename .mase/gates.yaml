@@ -24,6 +24,55 @@ gates:
     dependency_locks: [pyproject.toml]
     toolchain: python-3
     environment: standard
+  requirement_confirmation:
+    stage: analysis
+    required_at: development
+    mode: manual
+    command:
+    - manual
+    inputs:
+    - project-rules.md
+    - docs/MASE-framework.md
+  quality_contract:
+    stage: analysis
+    required_at: development
+    command:
+    - python3
+    - -m
+    - mase_cli.main
+    - quality
+    - validate
+    - --change
+    - "{change}"
+    inputs:
+    - mase_cli/quality.py
+    - schemas/mase-quality-contract.schema.json
+    - templates/quality-contract.yaml
+    - project-rules.md
+    dependency_locks: [pyproject.toml]
+    toolchain: python-3
+    environment: standard
+  quality_reconcile:
+    stage: capability
+    required_at: merge
+    command:
+    - python3
+    - -m
+    - mase_cli.main
+    - quality
+    - status
+    - --change
+    - "{change}"
+    - --require-complete
+    inputs:
+    - mase_cli/quality.py
+    - schemas/mase-quality-contract.schema.json
+    - templates/quality-contract.yaml
+    - tests/test_mase_quality_model.py
+    requires: [quality_contract]
+    dependency_locks: [pyproject.toml]
+    toolchain: python-3
+    environment: standard
   impact_reconcile:
     stage: capability
     required_at: merge
@@ -164,7 +213,7 @@ gates:
     - tests/test_mase_profiles.py
     - tests/test_mase_training_deck.py
     - tests/test_webapp_reporter.py
-    requires: [impact_analysis]
+    requires: [impact_analysis, quality_contract]
     dependency_locks: [pyproject.toml]
     config_inputs: [.mase/tests.yaml]
     toolchain: python-3

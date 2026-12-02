@@ -1,0 +1,110 @@
+schema: mase-project/v2
+profile: standard
+stack: python
+toolchains:
+- node
+- pptx
+framework_contract:
+  name: MASE
+  version: 2.5.0
+  interface: installed-cli-and-versioned-schemas
+phase: verify
+product:
+  has_ui: false
+  has_public_contract: true
+  ui_platform: null
+impact:
+  ui_changed: false
+  ui_change_kind: none
+  paths:
+  - project-rules.md
+  - mase_cli
+  - schemas
+  - templates
+  - docs
+  - scripts
+  - training/mase-framework
+  - tests
+  - framework-manifest.yaml
+  - pyproject.toml
+  - package.json
+change_risk:
+  level: L3
+  dimensions:
+    public_contract: true
+    core_calculation: true
+    data_write: false
+    authentication: false
+    authorization: false
+    secrets: false
+    quota: false
+    concurrency: false
+    cross_system: false
+    persistent_state_machine: false
+    reversible: true
+    stable_regression: true
+impact_analysis:
+  applicability: required
+  level: L3
+  decision: proceed
+  artifact: impact-analysis.yaml
+  artifact_digest: sha256:d80638f43fcebea3b35d8d4285b9df706672863b0803a685570197ae1494a360
+  baseline_digest: commit:33536ce8d23f108e13a6a8cb788e76c15dd206be
+  diff_digest: 1619f6ab606b042f28deec7e1c79f84ace30b5cb191848f8b27c39265b6b8c45
+  reconciliation: matched
+risk:
+  triggers:
+  - public_contract_change
+  - observable_behavior_change
+  - reliability_exposure
+  - maintainability_risk
+  capabilities:
+    quality_model:
+      profile: standard
+      triggers:
+      - public_contract_change
+      - observable_behavior_change
+      - reliability_exposure
+      - maintainability_risk
+      paths:
+      - project-rules.md
+      - mase_cli
+      - schemas
+      - templates
+      - docs
+      - tests
+    training:
+      profile: standard
+      triggers:
+      - public_contract_change
+      paths:
+      - training/mase-framework
+      - scripts/build_mase_training_deck.py
+      - scripts/verify_mase_training_deck.py
+gates:
+  impact_analysis: pending
+  quality_contract: pending
+  impact_reconcile: pending
+  quality_reconcile: pending
+  contract_differential: pending
+  related_tests: pending
+  api_contract: pending
+  integration_tests: pending
+  impact_review: pending
+  architecture_review: pending
+  full_chain_smoke: pending
+  rollback_verification: pending
+  security_review: pending
+  independent_review: pending
+  full_regression: pending
+evidence: []
+dependencies: []
+conflicts_with: []
+blockers: []
+capabilities:
+- correct-reliable-beautiful-quality-model
+- delivery-purpose-and-speed-baseline
+- impact-chain-analysis
+- current-mase-training-deck
+- framework-self-governance-and-training-consistency
+- risk-driven-property-testing

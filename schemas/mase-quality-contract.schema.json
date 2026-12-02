@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mase.dev/schemas/mase-quality-contract.schema.json",
+  "title": "MASE correct, reliable and beautiful quality contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "applicability"],
+  "properties": {
+    "schema": {"const": "mase-quality-contract/v1"},
+    "applicability": {"enum": ["required", "exempt"]},
+    "exemption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "evidence"],
+      "properties": {
+        "kind": {"enum": ["comments", "formatting", "non_machine_wording", "no_behavior_change"]},
+        "evidence": {"type": "string", "minLength": 1}
+      }
+    },
+    "bindings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["spec_digest", "rules_digest", "risk_digest", "test_manifest_digest", "diff_paths", "diff_digest"],
+      "properties": {
+        "spec_digest": {"type": "string", "minLength": 1},
+        "rules_digest": {"type": "string", "minLength": 1},
+        "risk_digest": {"type": "string", "minLength": 1},
+        "test_manifest_digest": {"type": "string", "minLength": 1},
+        "diff_paths": {"$ref": "#/$defs/strings"},
+        "diff_digest": {"type": "string", "minLength": 1}
+      }
+    },
+    "correctness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted_behaviors", "observable_behaviors", "unowned_behaviors"],
+      "properties": {
+        "accepted_behaviors": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/acceptedBehavior"}
+        },
+        "observable_behaviors": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/observableBehavior"}
+        },
+        "unowned_behaviors": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "reliability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exposures", "unassessed_required_exposures"],
+      "properties": {
+        "exposures": {"type": "array", "items": {"$ref": "#/$defs/exposure"}},
+        "unassessed_required_exposures": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "beauty": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signals", "unresolved_blockers"],
+      "properties": {
+        "signals": {"type": "array", "items": {"$ref": "#/$defs/beautySignal"}},
+        "unresolved_blockers": {"$ref": "#/$defs/strings"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "actual_diff_digest", "completed_at", "residual_risks"],
+      "properties": {
+        "status": {"enum": ["planned", "matched", "stale"]},
+        "actual_diff_digest": {"type": "string"},
+        "completed_at": {"type": "string"},
+        "residual_risks": {"$ref": "#/$defs/strings"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"applicability": {"const": "exempt"}}, "required": ["applicability"]},
+      "then": {"required": ["exemption"]},
+      "else": {"required": ["bindings", "correctness", "reliability", "beauty", "verification"]}
+    }
+  ],
+  "$defs": {
+    "strings": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "acceptedBehavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source", "test_ids", "status"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "test_ids": {"$ref": "#/$defs/strings"},
+        "status": {"enum": ["planned", "verified", "excluded"]},
+        "exclusion_approval": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "excluded"}}, "required": ["status"]},
+          "then": {"required": ["exclusion_approval"]}
+        }
+      ]
+    },
+    "observableBehavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "location", "description", "supported_by", "source_kind", "disposition"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "kind": {
+          "enum": ["user", "api", "cli", "state", "file", "persistence", "message", "network", "permission", "cache", "observability", "resource", "process", "generated_asset", "other"]
+        },
+        "location": {"type": "string", "minLength": 1},
+        "description": {"type": "string", "minLength": 1},
+        "supported_by": {"$ref": "#/$defs/nonEmptyStrings"},
+        "source_kind": {"enum": ["accepted_requirement", "accepted_quality_invariant", "necessary_engineering_constraint"]},
+        "disposition": {"enum": ["planned", "verified", "accepted", "remove", "pending", "unowned"]},
+        "rationale": {"type": "string", "minLength": 1},
+        "approval": {"type": "string", "minLength": 1}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"source_kind": {"const": "necessary_engineering_constraint"}}, "required": ["source_kind"]},
+          "then": {"required": ["rationale"]}
+        }
+      ]
+    },
+    "exposure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "domain", "trigger", "expected_behavior", "strategies", "test_ids", "status"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "domain": {"enum": ["input", "dependency", "state"]},
+        "trigger": {"type": "string", "minLength": 1},
+        "expected_behavior": {"type": "string", "minLength": 1},
+        "strategies": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["detect", "recover", "isolate", "degrade"]}
+        },
+        "test_ids": {"$ref": "#/$defs/strings"},
+        "status": {"enum": ["planned", "verified", "not_applicable"]},
+        "rationale": {"type": "string", "minLength": 1},
+        "residual_risk": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "not_applicable"}}, "required": ["status"]},
+          "then": {"required": ["rationale"]}
+        }
+      ]
+    },
+    "beautySignal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "category", "source", "finding", "disposition", "rationale"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "category": {"enum": ["structure_responsibility", "naming_intent", "duplication_complexity", "change_isolation", "testability", "other"]},
+        "source": {"type": "string", "minLength": 1},
+        "finding": {"type": "string", "minLength": 1},
+        "disposition": {"enum": ["planned", "resolved", "accepted", "blocking"]},
+        "rationale": {"type": "string", "minLength": 1},
+        "owner": {"type": "string", "minLength": 1},
+        "due": {"type": "string", "minLength": 1}
+      }
+    },
+    "nonEmptyStrings": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    }
+  }
+}

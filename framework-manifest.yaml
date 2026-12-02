@@ -1,5 +1,5 @@
 schema: mase-framework/v2
-version: 2.4.0
+version: 2.5.0
 license: MIT
 
 canonical:
@@ -9,6 +9,7 @@ canonical:
   gate_template: templates/gates.yaml
   test_manifest_template: templates/tests.yaml
   impact_analysis_template: templates/impact-analysis.yaml
+  quality_contract_template: templates/quality-contract.yaml
   spec_template: templates/specs/_capability_/spec.md
 
 profiles:
@@ -51,6 +52,11 @@ default_context_excludes:
   - openspec/changes/archive
   - openspec/changes/_archived
   - openspec/changes/*/poc
+  - spec/baseline
+  - spec/archive
+  - spec/changes/archive
+  - spec/changes/_archived
+  - spec/changes/*/poc
   - .mase/evidence
   - e2e/playwright-report
   - e2e/test-results
@@ -69,3 +75,4 @@ generated:
   - verification-summary.md
   - test-traceability.md
   - openspec/master
+  - spec/baseline

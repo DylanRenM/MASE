@@ -1,0 +1,53 @@
+schema: mase-project/v2
+profile: standard
+stack: python
+toolchains: []
+framework_contract:
+  name: MASE
+  version: 2.5.0
+  interface: installed-cli-and-versioned-schemas
+phase: draft
+product:
+  has_ui: false
+  has_public_contract: true
+  ui_platform: null
+impact:
+  ui_changed: false
+  ui_change_kind: none
+  paths:
+  - project-rules.md
+  - templates/specs/_capability_/spec.md
+  - templates/proposal.md
+  - agents
+  - docs/MASE-framework.md
+  - openspec
+  - tests
+change_risk:
+  level: L3
+  dimensions:
+    public_contract: true
+    core_calculation: false
+    data_write: false
+    authentication: false
+    authorization: false
+    secrets: false
+    quota: false
+    concurrency: false
+    cross_system: false
+    persistent_state_machine: false
+    reversible: true
+    stable_regression: true
+impact_analysis:
+  applicability: undecided
+  reconciliation: pending
+risk:
+  triggers:
+  - observable_behavior_change
+  capabilities: {}
+gates: {}
+evidence: []
+dependencies: []
+conflicts_with: []
+blockers: []
+capabilities:
+- requirement-layering

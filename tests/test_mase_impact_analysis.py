@@ -225,6 +225,31 @@ def test_policy_upgrades_hidden_uncertainty_and_contract_boundaries():
     assert "full_chain_smoke" in assessment.required_gates
 
 
+def test_reconciliation_blocks_unplanned_observable_behavior(tmp_path):
+    payload = impact_payload()
+    payload["behavior_traceability"] = {
+        "status": "planned",
+        "planned_behaviors": ["return:accepted-result"],
+        "actual_behaviors": [],
+        "unplanned_behaviors": [],
+    }
+    change = write_change(tmp_path, payload)
+    digest = path_digest(tmp_path, ["src/core.py"])
+
+    report = reconcile_impact(
+        change,
+        actual_paths=["src/core.py"],
+        actual_diff_digest=digest,
+        actual_behaviors=["return:accepted-result", "message:unexpected-metric"],
+    )
+
+    artifact = yaml.safe_load((change / "impact-analysis.yaml").read_text())
+    assert report.reconciliation == "expanded"
+    assert artifact["behavior_traceability"]["unplanned_behaviors"] == [
+        "message:unexpected-metric"
+    ]
+
+
 def test_excessive_callers_require_human_architecture_decision():
     payload = impact_payload()
     payload["callers"] = [

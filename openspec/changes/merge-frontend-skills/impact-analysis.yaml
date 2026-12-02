@@ -1,0 +1,177 @@
+schema: mase-impact-analysis/v1
+applicability: required
+comparison:
+  baseline: workspace:2026-08-16-pre-change
+  diff_digest: planned
+  spec_inputs:
+  - proposal.md
+  - design.md
+  - specs/frontend-degisn/spec.md
+  contract_inputs: []
+adapter:
+  name: generic-manifest
+  version: '1.0'
+  rules_digest: pending
+  confidence: high
+  inputs:
+  - pyproject.toml
+  - skills
+change_points:
+- id: frontend-skill-distribution
+  path: pyproject.toml
+  symbol: setuptools package data for skills
+  change_type: external_contract
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+- id: frontend-skill-router
+  path: skills/frontend-degisn/SKILL.md
+  symbol: frontend-degisn routing instructions
+  change_type: external_contract
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+approved_paths:
+- skills/frontend-skill
+- skills/frontend-design
+- skills/frontend-degisn
+- pyproject.toml
+- tests/test_distribution_integrity.py
+- openspec/changes/merge-frontend-skills
+approved_symbols:
+- frontend-degisn routing instructions
+- setuptools package data for skills
+forbidden_paths:
+- adopting-project files
+- global skill directories
+protected_invariants:
+- One frontend Skill is discoverable from the framework distribution
+- Prototype confirmation never overrides the approved requirements Spec
+- UI testing remains owned by webapp-testing
+call_graph:
+  status: verified
+  reason: The distribution manifest is the only runtime registration path for these
+    standalone Skills.
+  baseline_edges:
+  - caller: pyproject.toml
+    callee: skills/frontend-skill/SKILL.md
+    via: setuptools data files
+  - caller: pyproject.toml
+    callee: skills/frontend-design/SKILL.md
+    via: setuptools data files
+  planned_changes:
+  - operation: reroute
+    caller: pyproject.toml
+    callee: skills/frontend-degisn/SKILL.md
+    via: setuptools data files
+  actual_changes: []
+  unplanned_changes: []
+protected_tests:
+  baseline: workspace:2026-08-16-pre-change
+  selectors:
+  - tests/test_distribution_integrity.py
+  manifest_digest: pending
+  changes: []
+effect_budget:
+  status: verified
+  reason: Only framework Skill documents and package metadata change.
+  allowed:
+    file_reads:
+    - legacy Skill documents
+    - package metadata
+    file_writes:
+    - consolidated Skill document
+    - package metadata
+    persistence_writes: []
+    external_calls: []
+    messages: []
+  forbidden:
+  - product changes
+  - package publication
+  observed_extra: []
+change_declaration:
+  spec_changes:
+  - single frontend Skill name and routing contract
+  incidental_changes: []
+  non_spec_changes: []
+behavior_traceability:
+  status: planned
+  planned_behaviors:
+  - frontend-degisn-single-router
+  actual_behaviors: []
+  unplanned_behaviors: []
+callers:
+- id: skill-discovery
+  path: pyproject.toml
+  symbol: setuptools data files
+  depth: 1
+  first_party: true
+  via: package installation
+implicit_channels:
+- kind: configuration_spi
+  status: discovered
+  risk: controlled
+- kind: generated_registration
+  status: discovered
+  risk: controlled
+- kind: serialization
+  status: checked_empty
+  risk: controlled
+- kind: proxy_aop
+  status: checked_empty
+  risk: controlled
+- kind: reflection
+  status: checked_empty
+  risk: controlled
+- kind: async_callback
+  status: checked_empty
+  risk: controlled
+boundaries:
+- id: package-consumer
+  kind: other
+  path: pyproject.toml
+  depth: 1
+terminations:
+- branch: framework-to-adopting-project
+  reason: repository_boundary
+  depth: 1
+classification:
+  level: L3
+  reasons:
+  - renamed distributed Skill contract
+decision:
+  status: proceed
+  strategy: scoped-change
+verification:
+  test_types:
+  - contract_differential
+  - distribution
+  tests:
+  - tests/test_distribution_integrity.py
+  fixture_sources:
+  - framework source tree
+  expected_differences:
+  - one frontend Skill package entry
+  side_effect_isolation: no runtime writes
+recovery:
+  strategy: restore the two package-data entries and Skill documents from the prior
+    framework release
+  data_compatibility: no product data affected
+reconciliation:
+  status: matched
+  actual_diff_digest: 8e70cae8454b03be0b22c15434bf26a79cbdc16bf599765ca1f44d3c4ffd931f
+  actual_paths:
+  - skills/frontend-skill
+  - skills/frontend-design
+  - skills/frontend-degisn
+  - pyproject.toml
+  - tests/test_distribution_integrity.py
+  unplanned_paths: []
+  actual_symbols:
+  - frontend-degisn routing instructions
+  - setuptools package data for skills
+  unplanned_symbols: []
+residual_risks:
+- consumers using legacy Skill names must migrate

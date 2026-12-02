@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 from mase_cli import __version__
+from mase_cli.layout import candidate_change_path, layout_for_change
 from mase_cli.schema import GovernanceError
 
 
@@ -20,6 +21,18 @@ LITE_TEMPLATE = """# 原因
 # 验收行为
 
 <!-- 使用可验证的行为描述。 -->
+
+# 不做什么与可观察行为
+
+<!-- 明确不实现什么；列出本次新增/改变且可被用户、调用方、状态或副作用观察到的行为及需求归属。 -->
+
+# 异常域与预期失败
+
+<!-- 仅列适用的输入/依赖/状态异常、预期行为和测试；不适用时说明理由。 -->
+
+# 易读性与长期维护
+
+<!-- 说明结构、命名、坏味道和未来修改成本；阈值是预警，不是绝对裁决。 -->
 
 # 影响范围
 
@@ -44,14 +57,14 @@ LITE_TEMPLATE = """# 原因
 """
 
 REQUIRED_SECTIONS = (
-    "原因", "验收行为", "影响范围", "根因假设与 RED 证据", "测试方法", "回滚方式", "Tasks"
+    "原因", "验收行为", "不做什么与可观察行为", "异常域与预期失败",
+    "易读性与长期维护", "影响范围", "根因假设与 RED 证据", "测试方法",
+    "回滚方式", "Tasks"
 )
 
 
 def _safe_change(root: Path, name: str) -> Path:
-    if Path(name).name != name or name in {"", ".", ".."}:
-        raise GovernanceError("change name must be a single safe path component", code="invalid_name")
-    return root / "openspec" / "changes" / name
+    return candidate_change_path(root, name)
 
 
 def _sections(text: str) -> dict[str, str]:
@@ -91,8 +104,10 @@ def promote_lite_change(
         raise GovernanceError("bugfix-lite source change.md is missing", path=source, code="not_found")
     text = source.read_text(encoding="utf-8")
     sections = _sections(text)
+    layout = layout_for_change(change)
+    metadata_name = ".openspec.yaml" if layout.legacy else ".mase-spec.yaml"
     relative_payloads = {
-        ".openspec.yaml": "schema: spec-driven\nprovenance: bugfix-lite/v1\n",
+        metadata_name: "schema: spec-driven\nprovenance: mase-spec/v1\n",
         "proposal.md": (
             f"## Why\n\n{sections['原因']}\n\n## What Changes\n\n"
             f"- 完成 `{name}` 的验收行为：{sections['验收行为']}\n\n"
@@ -109,6 +124,8 @@ def promote_lite_change(
             f"## Decisions\n\n测试方法：{sections['测试方法']}\n\n"
             f"## Risks / Trade-offs\n\n回滚方式：{sections['回滚方式']}\n"
         ),
+        # The capability baseline lives at spec/capabilities/. A change's
+        # delta remains local to its change directory for both layouts.
         "specs/behavior/spec.md": (
             "## ADDED Requirements\n\n"
             f"### Requirement: {name} 验收行为\n{sections['验收行为']}\n\n"
@@ -117,6 +134,53 @@ def promote_lite_change(
             f"- **THEN** {sections['验收行为']}\n"
         ),
         "tasks.md": sections["Tasks"].rstrip() + "\n",
+        "quality-contract.yaml": yaml.safe_dump({
+            "schema": "mase-quality-contract/v1",
+            "applicability": "required",
+            "bindings": {
+                "spec_digest": "pending", "rules_digest": "pending",
+                "risk_digest": "pending", "test_manifest_digest": "pending",
+                "diff_paths": [],
+                "diff_digest": "planned",
+            },
+            "correctness": {
+                "accepted_behaviors": [{
+                    "id": "LITE-ACCEPTANCE", "source": "change.md#验收行为",
+                    "test_ids": [], "status": "planned",
+                }],
+                "observable_behaviors": [{
+                    "id": "LITE-OBSERVABLE", "kind": "other",
+                    "location": "change.md#不做什么与可观察行为",
+                    "description": sections["不做什么与可观察行为"],
+                    "supported_by": ["LITE-ACCEPTANCE"],
+                    "source_kind": "accepted_requirement", "disposition": "planned",
+                }],
+                "unowned_behaviors": [],
+            },
+            "reliability": {
+                "exposures": [{
+                    "id": "LITE-EXPOSURE", "domain": "input",
+                    "trigger": sections["异常域与预期失败"],
+                    "expected_behavior": "按 change.md 声明处理并验证，不静默失败",
+                    "strategies": ["detect"], "test_ids": [], "status": "planned",
+                }],
+                "unassessed_required_exposures": [],
+            },
+            "beauty": {
+                "signals": [{
+                    "id": "LITE-MAINTAINABILITY", "category": "other",
+                    "source": "change.md#易读性与长期维护",
+                    "finding": sections["易读性与长期维护"],
+                    "disposition": "planned",
+                    "rationale": "promoted from the accepted Lite quality section",
+                }],
+                "unresolved_blockers": [],
+            },
+            "verification": {
+                "status": "planned", "actual_diff_digest": "", "completed_at": "",
+                "residual_risks": [],
+            },
+        }, sort_keys=False, allow_unicode=True),
         "mase-state.yaml": yaml.safe_dump({
             "schema": "mase-project/v2",
             "profile": "standard",
@@ -127,6 +191,7 @@ def promote_lite_change(
                 "interface": "installed-cli-and-versioned-schemas",
             },
             "phase": "proposal",
+            "change_mode": "incremental",
             "product": {"has_ui": False, "has_public_contract": True, "ui_platform": None},
             "impact": {"ui_changed": False, "ui_change_kind": "none", "paths": []},
             "change_risk": {"level": "L3", "dimensions": {

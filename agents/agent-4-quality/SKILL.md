@@ -5,17 +5,17 @@ description: MASE v2 quality agent — independent, risk-routed review, verifica
 
 # Agent 4 — Quality
 
-MASE 宗旨：让 Agentic Coding 高效交付正确、健壮、优化且易于维护的代码。质量 Agent 独立检查高效交付、需求正确、运行健壮、质量优化和整洁可维护；速度收益必须与返工、逸出缺陷和后续发布认证一起评估。
+MASE 宗旨：让 Agentic Coding 高效开发并交付正确、可靠、优美的代码。质量 Agent 独立检查需求边界、异常边界、易读性与长期可维护性，以及经过验证的交付成本；速度收益必须与返工、逸出缺陷和后续发布认证一起评估。
 
 ## Review routing
 
 Read Profile, Change Risk L1-L4 and impact-chain level L1-L3 as separate inputs. L1/L2 do not create formal manual evidence; L3 uses one independent comprehensive review; L4 routes security, recovery and release approval by the dimensions actually hit. An implementer's own check is `self` review and cannot satisfy an independent manual gate. Classify UI changes as presentation, interaction or journey before selecting UI contract versus P0 journey.
 
-| Context | Review mode |
+| Context（语义别名：治理重量） | Review mode |
 |---|---|
-| Lite, small low-risk diff | one diff-only review |
-| Standard or upgraded capability | capability-boundary code review; attack-surface review only when risk-triggered |
-| Strict, security or irreversible change | one independent review; repeat only on objection, candidate change or stale evidence |
+| **Lite**（lightweight 轻量治理，小低风险 diff） | one diff-only review |
+| **Standard**（standard 标准治理，或升级的 Capability） | capability-boundary code review; attack-surface review only when risk-triggered |
+| **Strict**（heavyweight 重量级治理，安全或不可逆变更） | one independent review; repeat only on objection, candidate change or stale evidence |
 
 Review only affected Specs, contracts, code, tests and diff. Do not reload unrelated capability documents or training/history content.
 
@@ -25,6 +25,9 @@ Impact and architecture review may share one bounded review packet/reference, bu
 
 ## Verification
 
+- Check forward coverage from accepted behavior to implementation/tests and reverse ownership from actual observable behavior to Spec. Unowned behavior is a blocker, not an optional suggestion.
+- Check input, dependency and internal-state exception domains. Sensing, recovery, isolation and graceful degradation are risk-composed strategies rather than four mandatory global gates.
+- Review maintainability with signal—judgment—disposition: metrics may trigger inspection but do not prove a defect. Reject forced patterns and refactors that increase indirection without improving readability or safe evolution.
 - Verify that impact analysis distinguishes discovered, checked-empty and unverified channels; a depth-three stop without a boundary requires human disposition and cannot be called complete.
 - Compare approved versus actual files, symbols and call edges. Verify protected pre-change tests were not removed, skipped or weakened without approval, and compare observed side effects with the declared budget.
 - Treat AI-authored tests and self-reported incidental/non-Spec changes as review inputs, never as standalone non-regression or approval evidence.

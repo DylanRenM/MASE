@@ -19,7 +19,7 @@ Each task must deliver a coherent behavior or infrastructure boundary and includ
 - `verify`: exact test or evidence command;
 - risk/Profile escalation when applicable.
 
-Use OpenSpec-compatible checkboxes:
+Use MASE change-task-compatible checkboxes:
 
 ```markdown
 - [ ] 2.1 Implement reload decision behavior

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the editable MASE v2.4 training deck against approved V1 layouts."""
+"""Verify the editable MASE v2.5 training deck against approved V1 layouts."""
 
 from __future__ import annotations
 
@@ -16,19 +16,21 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCE = ROOT / "training/mase-framework/mase-training-v2.4.yaml"
-DEFAULT_DECK = ROOT / "training/mase-framework/MASE框架培训讲义V2.4.pptx"
+DEFAULT_SOURCE = ROOT / "training/mase-framework/mase-training-v2.5.yaml"
+DEFAULT_DECK = ROOT / "training/mase-framework/MASE框架培训讲义V2.5.pptx"
 V1 = ROOT / "training/mase-framework/MASE框架培训讲义V1.pptx"
 V1_SHA256 = "fcdf4bd0b8fe3adb5316c8dbccf6e70d91b0274857a5f97827709053886fe188"
+V24 = ROOT / "training/mase-framework/MASE框架培训讲义V2.4.pptx"
+V24_SHA256 = "1f7aa90c294673433408a0d9ad61ff22df29de8b87456c9c973f37613ef4425c"
 
 REQUIRED_TOPICS = (
-    "MASE v2.4",
+    "MASE v2.5",
     "风险自适应",
     "Lite",
     "Standard",
     "Strict",
     "六步开发主线",
-    "三种过程档位",
+    "三种流程档位",
     "轻量档（Lite）",
     "标准档（Standard）",
     "严格档（Strict）",
@@ -54,10 +56,11 @@ REQUIRED_TOPICS = (
     "已安装 CLI",
     "版本化 Schema",
     "临时采用项目",
-    "六项开发原则",
-    "验证职责分层",
-    "原则落地：三次回看",
-    "Spec 与测试设计",
+    "MASE 宗旨 · 六项核心原则",
+    "原则展开一：风险适配与协同开发",
+    "原则展开二：需求、预研、契约与测试",
+    "原则展开三：验证与演进",
+    "规格与测试设计",
     "独立测试用例用 Test ID 追踪",
     "风险与契约驱动设计",
     "证据新鲜度闭环",
@@ -74,7 +77,7 @@ REQUIRED_TOPICS = (
     "实际差异复扫",
     "L1 / L2 / L3",
     "显性调用、隐性依赖",
-    "风险适配，保护存量",
+    "按项目特征、变更风险和命中能力决定流程与门禁",
     "负向保证",
     "受保护历史测试",
     "调用边差异",
@@ -90,10 +93,22 @@ REQUIRED_TOPICS = (
     "合并已验证",
     "发布已就绪",
     "门禁依赖图与精确复用",
-    "p50/p90",
     "测试去重不降低质量",
+    "让 Agentic Coding 高效开发并交付正确、可靠、优美的代码",
+    "正确性管理需求边界",
+    "可靠性管理异常边界",
+    "优美性管理软件的易读性与长期可维护性",
+    "正向需求覆盖",
+    "反向行为归属",
+    "输入域 · 依赖域 · 内部状态域",
+    "感知、恢复、隔离、优雅退化",
+    "无主行为",
+    "不把部分结果冒充完整成功",
     "贯穿案例",
     "分组演练",
+    "基线建立模式",
+    "增量变更模式",
+    "需求与测试共同评审",
 )
 
 ABSTRACT_ENGLISH_HEADINGS = (
@@ -109,11 +124,20 @@ ABSTRACT_ENGLISH_HEADINGS = (
 )
 
 INTEGRATED_SEQUENCES = (
-    ("阶段层", "二维风险模型", "工作包上下文预算", "六步主线的输入与输出"),
-    ("设计评审（design-review）", "影响链触发与豁免", "构建 Build"),
+    ("阶段层", "二维风险模型", "工作包上下文预算", "两种变更模式"),
+    ("设计评审", "影响链触发与豁免", "构建"),
     ("网页验证与隔离环境", "测试去重不降低质量", "代码评审（code-review）"),
     ("提交、发布与证据", "发布与恢复演练", "三步启动"),
     ("分组演练与行动清单", "课程总结"),
+)
+
+NARRATIVE_CHECKPOINTS = (
+    "先记住四个问题",
+    "原则展开一：风险适配与协同开发",
+    "阶段层",
+    "两种变更模式",
+    "构建",
+    "提交、发布与证据",
 )
 
 
@@ -170,10 +194,13 @@ def verify(source_path: Path = DEFAULT_SOURCE, deck_path: Path = DEFAULT_DECK) -
     titles = [str(slide.get("title", "")) for slide in slides]
 
     actual_v1_sha = sha256(V1.read_bytes()).hexdigest()
+    actual_v24_sha = sha256(V24.read_bytes()).hexdigest()
     if source.get("source_version") != manifest.get("version"):
         errors.append("source_version does not match framework manifest")
     if actual_v1_sha != V1_SHA256 or source.get("template", {}).get("sha256") != V1_SHA256:
         errors.append("V1 template checksum changed or source guard is incorrect")
+    if actual_v24_sha != V24_SHA256:
+        errors.append("protected V2.4 deck checksum changed")
     if len(slides) != expected_count or len(v1.slides) != template_count or len(prs.slides) != expected_count:
         errors.append(
             "slide count mismatch: "
@@ -181,7 +208,7 @@ def verify(source_path: Path = DEFAULT_SOURCE, deck_path: Path = DEFAULT_DECK) -
             f"template={len(v1.slides)}/{template_count}, output={len(prs.slides)}"
         )
     if (prs.slide_width, prs.slide_height) != (v1.slide_width, v1.slide_height):
-        errors.append("V2.4 canvas does not match the V1 template")
+        errors.append("V2.5 canvas does not match the V1 template")
     if abs(prs.slide_width / prs.slide_height - 16 / 9) >= 0.0001:
         errors.append("deck is not 16:9 within V1 template tolerance")
     for sequence in INTEGRATED_SEQUENCES:
@@ -194,9 +221,13 @@ def verify(source_path: Path = DEFAULT_SOURCE, deck_path: Path = DEFAULT_DECK) -
                 errors.append("topics are not integrated in order: " + " → ".join(sequence))
     if "概览完成，进入机制与案例" in titles:
         errors.append("contains obsolete overview/deep-dive split page")
+    for checkpoint in NARRATIVE_CHECKPOINTS:
+        if checkpoint not in titles:
+            errors.append(f"narrative checkpoint is missing: {checkpoint}")
 
     all_text: list[str] = []
     editable = 0
+    notes_count = 0
     geometry_mismatches = 0
     logo_issues = 0
     background_issues = 0
@@ -212,6 +243,13 @@ def verify(source_path: Path = DEFAULT_SOURCE, deck_path: Path = DEFAULT_DECK) -
         text = extract_slide_text(revised)
         original_text = extract_slide_text(original)
         all_text.append(text)
+        notes_text = revised.notes_slide.notes_text_frame.text.strip()
+        if not notes_text:
+            errors.append(f"slide {index} has no speaker notes")
+        elif not all(marker in notes_text for marker in ("讲解重点：", "页面内容：", "讲解提示：")):
+            errors.append(f"slide {index} speaker notes are missing teaching sections")
+        else:
+            notes_count += 1
         original_has_page_number = any(
             re.fullmatch(r"\d{1,3}\s*/\s*\d{1,3}", shape.text.strip())
             for shape in original.shapes
@@ -300,6 +338,7 @@ def verify(source_path: Path = DEFAULT_SOURCE, deck_path: Path = DEFAULT_DECK) -
         "source_version": source.get("source_version"),
         "slides": len(prs.slides),
         "editable_text_shapes": editable,
+        "speaker_notes": notes_count,
         "geometry_mismatches": geometry_mismatches,
         "logo_issues": logo_issues,
         "background_issues": background_issues,

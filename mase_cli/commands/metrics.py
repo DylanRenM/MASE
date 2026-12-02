@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Iterable, Mapping, Optional, Union
 
 from mase_cli.schema import load_yaml_document
+from mase_cli.layout import resolve_layout
 from mase_cli.test_selection import load_test_manifest
 
 
@@ -104,9 +105,11 @@ def collect_test_automation_metrics(
         for capability in item.capabilities
     }
     records = []
-    changes = root / "openspec" / "changes"
+    changes = resolve_layout(root).changes
     if changes.is_dir():
         for state_path in sorted(changes.glob("*/mase-state.yaml")):
+            if state_path.parent.name in {"archive", "_archived"}:
+                continue
             payload = load_yaml_document(state_path)
             records.extend(
                 item
@@ -161,7 +164,7 @@ def collect_test_automation_metrics(
         "manual_regression": manual,
         "sources": {
             "manifest": str(manifest.path.relative_to(root)) if not manifest.legacy else "missing",
-            "evidence": "openspec/changes/*/mase-state.yaml",
+            "evidence": f"{resolve_layout(root).changes.relative_to(root).as_posix()}/*/mase-state.yaml",
         },
     }
 

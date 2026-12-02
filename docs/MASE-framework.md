@@ -1,12 +1,23 @@
-# MASE v2.4：风险自适应 AI 软件工程框架
+# MASE v2.5：风险自适应 AI 软件工程框架
 
 > 现行规范 · 版本由 `framework-manifest.yaml` 定义
 
 ## 目标
 
-MASE 的设计宗旨是：**让 Agentic Coding 高效交付正确、健壮、优化且易于维护的代码，确保正确满足需求、软件可靠运行，并持续消除坏味道**。
+MASE 的设计宗旨是：**让 Agentic Coding 高效开发并交付正确、可靠、优美的代码**。
 
-这一宗旨落到五个可验证结果：**高效交付、需求正确、运行健壮、质量优化、整洁可维护**。MASE 用可验收需求、风险验证、契约、TDD 和 E2E 保证质量，用影响链与受保护测试支持安全重构，同时让过程重量与实际风险匹配。它不要求每个项目机械执行同一套文档和测试频率，也不用跳过质量要求换取表面速度。
+这一宗旨落到四个可验证维度：**正确性管理需求边界，可靠性管理异常边界，优美性管理软件的易读性与长期可维护性，高效性管理经过验证的交付成本**。高效性的三条执行细则：① 不做重复动作——MASE 活动与 IDE 内置框架重复时优先证据更充分的一方，两边各跑一次视为等价重复违规；② 不做无用功——影响链未触达的代码、验证条件未变的门禁、候选仍新鲜的全量回归，直接复用证据不重新执行；③ 节约 Token（建议）——上下文最小化加载，输出用结构化清单、不重复事实、不超出当前决策所需信息量。MASE 用可验收需求、风险验证、契约、TDD 和 E2E 保证质量，用影响链与受保护测试支持安全重构，同时让过程重量与实际风险匹配。它不要求每个项目机械执行同一套文档和测试频率，也不用跳过质量要求换取表面速度。
+
+### 统一质量模型
+
+| 维度 | 必须证明什么 | 过程约束 |
+|---|---|---|
+| 正确性 | 已接受需求都被实现和验证；实际可观察行为都有需求归属 | 正向追踪 Spec→实现→测试，反向追踪实际行为→Spec；无主行为阻断完成 |
+| 可靠性 | 合法与异常条件下均以约定方式运行 | 扫描输入域、依赖域、内部状态域，按风险选择感知、恢复、隔离、优雅退化 |
+| 优美性 | 代码易读，且能够被长期安全维护 | 用“信号—判断—处置”处理坏味道；指标只预警，不设跨语言机械阈值，不强制设计模式 |
+| 高效性 | 以更少的等待、重复、上下文和返工取得同等或更强证据；不做重复动作（与 IDE 内置框架重叠时择优选证据充分者）、不做无用功（影响外/条件未变/候选新鲜=复用证据）、节约 Token（建议） | 风险自适应文档、阶段门禁、精确选测、证据复用、IDE 内置能力等价冲突去重、成本度量 |
+
+“宁可缺、不可擅自多做”只约束尚未确认的需求范围：Agent 默认不自行扩展产品行为，但发现行为缺口后必须确认、排除或删除，不能带着无主行为宣称完成。
 
 ## 速度收益如何估算
 
@@ -16,15 +27,30 @@ MASE 当前 54 条本地自验证记录给出一个低置信度方向性估算�
 
 ## 三种 Profile
 
-| Profile | 适用范围 | 默认产物 | 评审/测试节奏 |
+Profile 按「治理重量」从低到高分三档，语义维度是 **lightweight（轻量治理）→ standard（标准治理）→ heavyweight（重量级治理）**。机器枚举值保持 `Lite`/`Standard`/`Strict`，表格中分别标注语义别名：
+
+| Profile（语义别名） | 适用范围 | 默认产物 | 评审/测试节奏 |
 |---|---|---|---|
-| Lite | 本地工具、MVP、小变更 | change、Specs、tasks | diff-only；相关测试；最终 P0/API 门禁 |
-| Standard | UI、文件、外部依赖、并发、持久化 | Lite + focused design + API contract | capability 评审；风险命中时安扫；最终全量门禁 |
-| Strict | 鉴权、支付、监管、不可逆迁移 | 完整可行性、架构、详细设计、契约 | 一轮独立评审；有异议/变化时追加；全量回归 |
+| **Lite**（lightweight 轻量治理） | 本地工具、MVP、小变更 | change、Specs、tasks | diff-only；相关测试；最终 P0/API 门禁 |
+| **Standard**（standard 标准治理） | UI、文件、外部依赖、并发、持久化 | Lite + focused design + API contract | capability 评审；风险命中时安扫；最终全量门禁 |
+| **Strict**（heavyweight 重量级治理） | 鉴权、支付、监管、不可逆迁移 | 完整可行性、架构、详细设计、契约 | 一轮独立评审；有异议/变化时追加；全量回归 |
+
+> 三个档位是「递进包含」关系：Standard 的要求 = Lite 的要求 + 额外治理；Strict 的要求 = Standard 的要求 + 更高层治理。Profile 之间是治理重量的差异，不是代码风格严格程度或功能数量的差异。
 
 Profile 的机器定义在 `profiles/*.yaml`，标准风险注册表在 `profiles/risks.yaml`。Profile 表达产品或 Capability 的基础风险；Change Risk L1–L4 表达本次修改的治理重量；影响链 L1–L3 表达历史代码波及验证深度。GatePlan 取三者和硬触发条件的并集，三种等级不可混用。
 
 认证、授权、密钥、额度、迁移和不可逆写入至少是 Change Risk L4；公共接口、核心算法、跨系统行为、并发和持久状态机至少是 L3。UI 变化使用 `presentation / interaction / journey` 分类：纯展示与一般交互运行聚焦界面契约或视觉断言，只有关键交互和业务旅程强制 P0。
+
+## 基线建立与增量变更
+
+完整 change 另以 `change_mode` 表达工作对象，与 Profile、Change Risk 和影响等级正交：
+
+| Mode | 何时使用 | 需求与设计活动 | 不可省略的约束 |
+|---|---|---|---|
+| `baseline` | 新项目首个 change，或首次建立独立 Capability | 建立首批 Goal、Journey、Requirement、Scenario、架构/契约、测试和门禁事实 | 风险触发仍升级；首次没有比较基线时记录影响分析不适用原因 |
+| `incremental` | 已有系统的新需求、缺陷、重构、优化、安全加固 | 引用既有事实，只维护行为差异、受影响流程、保护不变量、设计差异和回归范围 | 历史行为变更必须做影响链、保护受测试并在实现后复扫 |
+
+新项目可以完整考虑所有活动，但产物仍按风险裁剪，不能为了“完备”机械生成所有文档。已有项目的新需求不重建未受影响架构、旅程或测试；它也不能以轻量为由跳过受影响行为、异常边界和存量保护。需求评审同时审阅 Journey 流程 GWT 与 Scenario GWT：前者由产品确认业务闭环，后者定义可自动化的行为、边界和异常，设计阶段再实现测试代码。
 
 ## 流程
 
@@ -62,6 +88,11 @@ Profile 的机器定义在 `profiles/*.yaml`，标准风险注册表在 `profile
 ## 不变的质量底线
 
 - 用户可见行为必须有确认的验收要求。
+- 需求按目标、流程、功能、场景四层组织，以功能为核心向上聚合为流程、向下细化为场景；需求新增或变更须定位层次并判断是否影响业务流程。测试用例分两层：流程测试用例（需求阶段完成 Journey 端到端 GWT 验收描述并交产品经理确认）与场景测试用例（需求阶段设计 Scenario GWT、设计阶段实现为自动化测试代码；功能契约并入场景测试）。
+- 每项接受行为正向关联实现与测试；每项实际新增/改变的可观察行为反向归属到 Spec。未归属行为不得进入完成状态。
+- 输入域检查格式、范围、组合与恶意输入；依赖域检查超时、失败、漂移与降级；内部状态域检查状态机、并发、事务、资源与持久化异常。
+- 感知、恢复、隔离和优雅退化按风险组合使用，不为低风险变更机械生成四套设计与证据。
+- 易读性和长期可维护性采用“信号—判断—处置”；函数长度、嵌套和重复率只作为项目内预警，不能单独判定代码不优美。
 - UI 交互变化在开发前确认参考原型；无 UI 和内部重构不需要原型。
 - 未知工具链、外部依赖和高风险边界先做可重跑 POC。
 - API/公共协议契约测试必须通过。
@@ -95,10 +126,11 @@ Profile 的机器定义在 `profiles/*.yaml`，标准风险注册表在 `profile
 | 测试分层、Capability 映射和选择器 | `.mase/tests.yaml` |
 | Brownfield 遗留失败债务 | `.mase/baseline.yaml` |
 | 工作完成事实 | `tasks.md` |
-| 验收行为 | `specs/*/spec.md` |
+| 验收行为 | 新项目 `spec/capabilities/*/spec.md`；历史项目 `openspec/specs/*/spec.md` |
+| 正确、可靠、优美质量结论与输入绑定 | 完整 change 的 `quality-contract.yaml`；Lite 的 `change.md` 紧凑字段 |
 | 影响调用图、分级、测试与回滚事实 | change 的 `impact-analysis.yaml`；三份 Markdown 为生成视图 |
 
-IDE 规则、验证摘要、追踪矩阵和 master 都是生成物。`openspec/master/` 仅在 release/archive 生成快照，不在 Design 阶段与 change 双写。
+IDE 规则、验证摘要、追踪矩阵和 baseline 都是生成物。新项目的 `spec/baseline/` 仅在 release/archive 生成快照，不在 Design 阶段与 change 双写；历史项目的 `openspec/master/` 继续兼容。
 
 主 `stack` 是项目的执行/构建骨架，只允许 generic、python、swift；SwiftUI、Flutter、Dart、Kotlin、Flask 等辅助技术写入 `toolchains`。`mase status` 无参数时汇总全部非 archived change，并诊断依赖环、缺失依赖、显式互斥、影响路径冲突、损坏状态与过期基线。
 
@@ -134,6 +166,6 @@ Lite 可由一个工作 Agent 连续执行；Standard/Strict 才需要更多独�
 
 运行时只分发 rules、profiles、schemas、templates、agents、skills 和现行文档。MASE 培训材料保留在独立 `training/mase-framework/`，默认不进入 Agent 上下文；通用培训、研究演示、历史备份、生成站点和产品实例不属于 MASE 仓库，必须物理迁出，不能只靠上下文排除隐藏。
 
-采用 MASE 的真实产品是框架使用者，不是框架组成部分。产品必须使用独立项目根、`.mase.yaml`、OpenSpec 状态和 Git 仓库；可在 change state 中以 `framework_contract: {name: MASE, version: x.y.z, interface: installed-cli-and-versioned-schemas}` 显式绑定公开接口。MASE 仓库不得依赖产品源码或产品测试才能通过自身门禁，采用项目也不得把相邻 MASE 源码目录作为产品运行时。
+采用 MASE 的真实产品是框架使用者，不是框架组成部分。产品必须使用独立项目根、`.mase.yaml`、MASE 变更规范状态和 Git 仓库；新项目使用 `spec/`，历史项目的 `openspec/` 可继续兼容；可在 change state 中以 `framework_contract: {name: MASE, version: x.y.z, interface: installed-cli-and-versioned-schemas}` 显式绑定公开接口。MASE 仓库不得依赖产品源码或产品测试才能通过自身门禁，采用项目也不得把相邻 MASE 源码目录作为产品运行时。
 
 仓库顶层文件和目录采用显式 allowlist，`python3 scripts/audit_repository_boundary.py` 同时检查未知根、非现行 docs/training、嵌套仓库和 `node_modules`、build 等重型生成残留；Finder `.DS_Store` 与 gitignored Python bytecode 按统一元数据策略忽略。根目录 `pytest` 只收集 `tests/`，使默认验证始终等于 MASE 框架测试；提交前仍应清理本地缓存。

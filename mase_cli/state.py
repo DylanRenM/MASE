@@ -209,6 +209,7 @@ class ChangeState:
     toolchains: tuple[str, ...]
     framework_contract: dict[str, str]
     phase: str
+    change_mode: str
     release: dict[str, Any]
     product: dict[str, Any]
     impact: dict[str, Any]
@@ -307,6 +308,7 @@ class ChangeState:
                 for key, value in payload.get("framework_contract", {}).items()
             },
             phase=str(payload["phase"]),
+            change_mode=str(payload.get("change_mode", "")),
             release=release,
             product=product,
             impact=impact,
@@ -330,6 +332,7 @@ class StatusReport:
     profile: str
     stack: str
     phase: str
+    change_mode: str
     framework_contract: dict[str, str]
     release: dict[str, Any]
     release_outcome: str
@@ -359,6 +362,7 @@ class StatusReport:
             "profile": self.profile,
             "stack": self.stack,
             "phase": self.phase,
+            "change_mode": self.change_mode,
             "framework_contract": dict(self.framework_contract),
             "release": dict(self.release),
             "release_outcome": self.release_outcome,
@@ -527,30 +531,20 @@ def _effective_gate_states(change: Path, state: ChangeState) -> dict[str, str]:
     candidate_bound_gates: set[str] = set()
     manual_gates: set[str] = set()
     try:
-        from mase_cli.gates import load_gate_definitions
+        from mase_cli.gates import effective_gate_inputs, load_gate_definitions
 
         definitions = load_gate_definitions(root, required=False)
         for name, definition in definitions.gates.items():
-            inputs = set(definition.inputs)
-            if state.impact_analysis.get("applicability") == "required":
-                from mase_cli.impact import IMPACT_GATES
-
-                if name in IMPACT_GATES:
-                    relative = str(
-                        state.impact_analysis.get("artifact", "impact-analysis.yaml")
-                    )
-                    artifact = state.path.parent / relative
-                    try:
-                        inputs.add(artifact.relative_to(root).as_posix())
-                    except ValueError:
-                        pass
             if definition.mode == "manual":
+                inputs = set(definition.inputs)
                 inputs.update(str(item) for item in state.impact.get("paths", []))
                 for artifact in ("proposal.md", "design.md", "tasks.md", "specs"):
                     target = change / artifact
                     if target.exists():
                         inputs.add(target.relative_to(root).as_posix())
-            canonical_inputs[name] = tuple(sorted(inputs))
+                canonical_inputs[name] = tuple(sorted(inputs))
+            elif not definition.capabilities or "change" in definition.capabilities:
+                canonical_inputs[name] = effective_gate_inputs(root, definition, state, "change")
             applicable_scopes = tuple(
                 scope
                 for scope in definition.capabilities
@@ -563,9 +557,9 @@ def _effective_gate_states(change: Path, state: ChangeState) -> dict[str, str]:
             if definition.mode == "manual":
                 manual_gates.add(name)
             for scope in applicable_scopes:
-                capability = state.gate_plan.capability_plans.get(scope)
-                scoped = tuple(dict.fromkeys(definition.inputs + (capability.paths if capability else ())))
-                canonical_inputs[f"{name}@{scope}"] = scoped
+                canonical_inputs[f"{name}@{scope}"] = effective_gate_inputs(
+                    root, definition, state, scope
+                )
     except (GovernanceError, ValueError, OSError):
         # Gate-definition diagnostics are surfaced by gate plan/check. Evidence
         # inspection remains available for legacy projects.
@@ -651,6 +645,20 @@ def inspect_change_status(change_dir: Union[str, Path]) -> StatusReport:
     complete = sum(marker.lower() == "x" for marker in matches)
     effective_gates = _effective_gate_states(change, state)
     issues: list[str] = []
+    proposal = change / "proposal.md"
+    if state.change_mode and proposal.is_file():
+        proposal_text = proposal.read_text(encoding="utf-8")
+        mode_match = re.search(
+            r"(?mi)^-\s*Change mode:\s*(baseline|incremental)\s*$", proposal_text
+        )
+        if not mode_match:
+            issues.append("proposal does not declare Change mode")
+        elif mode_match.group(1).lower() != state.change_mode:
+            issues.append("proposal Change mode does not match mase-state.yaml")
+        elif state.change_mode == "incremental" and not all(
+            marker in proposal_text for marker in ("Baseline references:", "Incremental scope:")
+        ):
+            issues.append("incremental proposal lacks baseline references or incremental scope")
     if state.impact_analysis:
         if state.impact_analysis.get("applicability") == "undecided":
             if state.phase not in {"draft", "proposal"}:
@@ -723,6 +731,7 @@ def inspect_change_status(change_dir: Union[str, Path]) -> StatusReport:
         profile=state.gate_plan.profile,
         stack=state.stack,
         phase=state.phase,
+        change_mode=state.change_mode,
         framework_contract=state.framework_contract,
         release=state.release,
         release_outcome=release_outcome,

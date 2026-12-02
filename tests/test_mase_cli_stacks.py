@@ -32,7 +32,9 @@ def test_init_generic_lite_creates_only_common_mase_files(tmp_path):
     project = init_project.run(init_args(tmp_path, "generic-demo", "generic", "lite"))
 
     assert (project / ".mase.yaml").exists()
-    assert (project / "openspec" / "changes").is_dir()
+    assert (project / "spec" / "changes").is_dir()
+    assert (project / "spec" / "capabilities").is_dir()
+    assert not (project / "openspec").exists()
     gate_payload = yaml.safe_load((project / ".mase" / "gates.yaml").read_text())
     assert gate_payload["schema"] == "mase-gates/v1"
     test_payload = yaml.safe_load((project / ".mase" / "tests.yaml").read_text())
@@ -41,6 +43,10 @@ def test_init_generic_lite_creates_only_common_mase_files(tmp_path):
         (project / ".mase" / "impact-analysis.template.yaml").read_text()
     )
     assert impact_template["schema"] == "mase-impact-analysis/v1"
+    quality_template = yaml.safe_load(
+        (project / ".mase" / "quality-contract.template.yaml").read_text()
+    )
+    assert quality_template["schema"] == "mase-quality-contract/v1"
     assert not (project / "pyproject.toml").exists()
     assert not (project / "Package.swift").exists()
 

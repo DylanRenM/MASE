@@ -15,7 +15,8 @@ project/
 ├── .mase.yaml
 ├── project-rules.md
 ├── generated IDE adapters
-├── openspec/changes/
+├── spec/changes/
+├── spec/capabilities/
 ├── docs/
 ├── <stack product root>
 └── <stack test root>

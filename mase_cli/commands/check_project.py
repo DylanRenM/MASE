@@ -10,6 +10,7 @@ from typing import Any, List, Union
 from mase_cli.schema import GovernanceError, ProjectMetadata
 from mase_cli.state import ChangeState, inspect_change_status
 from mase_cli.gates import load_gate_definitions
+from mase_cli.layout import resolve_layout
 from mase_cli.test_selection import load_test_manifest
 
 
@@ -67,12 +68,24 @@ def inspect_project(project_dir: Union[str, Path] = ".") -> ProjectReport:
     stack = metadata.stack
     profile = metadata.profile
     layout = metadata.layout
+    try:
+        spec_layout = resolve_layout(root)
+    except GovernanceError as exc:
+        return ProjectReport(
+            root,
+            stack,
+            profile,
+            (CheckItem("spec/changes | openspec/changes", False, True, str(exc)),),
+        )
+    changes_relative = spec_layout.changes.relative_to(root).as_posix()
+    capabilities_relative = spec_layout.capabilities.relative_to(root).as_posix()
     common = [
         _exists(root, ".mase.yaml"),
         _exists(root, "README.md"),
         _exists(root, ".gitignore"),
         _exists(root, "project-rules.md"),
-        _exists(root, "openspec/changes"),
+        _exists(root, changes_relative),
+        _exists(root, capabilities_relative, required=not spec_layout.legacy),
     ]
     gate_definition = root / ".mase" / "gates.yaml"
     if gate_definition.exists():
@@ -118,6 +131,13 @@ def inspect_project(project_dir: Union[str, Path] = ".") -> ProjectReport:
         False,
         "present" if impact_template.exists() else "optional template missing; run mase update --dry-run",
     ))
+    quality_template = root / ".mase" / "quality-contract.template.yaml"
+    common.append(CheckItem(
+        ".mase/quality-contract.template.yaml",
+        quality_template.exists(),
+        False,
+        "present" if quality_template.exists() else "optional template missing; run mase update --dry-run",
+    ))
     stack_items: List[CheckItem] = []
     if stack == "python":
         stack_items.extend((_exists(root, "pyproject.toml"), _exists(root, "src"), _exists(root, "tests")))
@@ -135,9 +155,12 @@ def inspect_project(project_dir: Union[str, Path] = ".") -> ProjectReport:
     else:
         stack_items.append(CheckItem("stack", False, True, f"unsupported stack: {stack}"))
     state_items: List[CheckItem] = []
-    changes_root = root / "openspec" / "changes"
+    changes_root = spec_layout.changes
     if changes_root.is_dir():
-        for change in sorted(item for item in changes_root.iterdir() if item.is_dir()):
+        for change in sorted(
+            item for item in changes_root.iterdir()
+            if item.is_dir() and item.name not in {"archive", "_archived"}
+        ):
             state_path = change / "mase-state.yaml"
             if not state_path.exists():
                 if (change / "proposal.md").exists() or (change / "tasks.md").exists():

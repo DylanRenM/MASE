@@ -1,0 +1,118 @@
+schema: mase-quality-contract/v1
+applicability: required
+bindings:
+  spec_digest: a563cac9c3b9d7a8a94de5a92068acabf2c4fff119b2df2d0bb2853662bf123b
+  rules_digest: sha256:901f952b217806bb083ed356d4fb0cc7d6c0e3726144e14602da93786221d90f
+  risk_digest: sha256:4cd6f567a7e3c544e35f33236a1c04fb696996af02bf688e6d91896859838be4
+  test_manifest_digest: sha256:08e210af82b0fa8d2e39f451eeed9785b59a0d336cb147f645adbc4e6e5f5bea
+  diff_paths:
+    - .github/copilot-instructions.md
+    - .mase/gates.yaml
+    - AGENTS.md
+    - CLAUDE.md
+    - CONVENTIONS.md
+    - README.md
+    - agents
+    - docs
+    - framework-manifest.yaml
+    - mase_cli
+    - package-lock.json
+    - package.json
+    - profiles
+    - project-rules.md
+    - pyproject.toml
+    - schemas
+    - scripts
+    - skills
+    - templates
+    - tests
+    - training/mase-framework
+  diff_digest: 1619f6ab606b042f28deec7e1c79f84ace30b5cb191848f8b27c39265b6b8c45
+correctness:
+  accepted_behaviors:
+    - id: Q-01
+      source: specs/correct-reliable-beautiful-quality-model#顶层质量模型统一交付取舍
+      test_ids: [quality-purpose-consistency]
+      status: verified
+    - id: Q-02
+      source: specs/correct-reliable-beautiful-quality-model#正确性同时验证正向覆盖和反向归属
+      test_ids: [quality-contract-policy]
+      status: verified
+    - id: Q-03
+      source: specs/current-mase-training-deck#三篇思想融入现有66页主线
+      test_ids: [training-quality-model]
+      status: verified
+  observable_behaviors:
+    - id: B-01
+      kind: cli
+      location: mase_cli/main.py
+      description: 新增 quality validate/status 命令并返回可审计状态
+      supported_by: [Q-02]
+      source_kind: accepted_requirement
+      disposition: verified
+    - id: B-02
+      kind: process
+      location: mase_cli/impact.py
+      description: 实际 diff 中无主可观察行为阻止影响复扫 matched
+      supported_by: [Q-02]
+      source_kind: accepted_requirement
+      disposition: verified
+    - id: B-03
+      kind: generated_asset
+      location: training/mase-framework/MASE框架培训讲义V2.5.pptx
+      description: 生成新的 66 页 V2.5 可编辑课件且保护 V1/V2.4
+      supported_by: [Q-03]
+      source_kind: accepted_requirement
+      disposition: verified
+  unowned_behaviors: []
+reliability:
+  exposures:
+    - id: R-INPUT
+      domain: input
+      trigger: quality-contract.yaml 缺字段、未知枚举或不一致绑定
+      expected_behavior: CLI 明确失败并指出字段路径，不静默通过
+      strategies: [detect]
+      test_ids: [quality-contract-schema]
+      status: verified
+    - id: R-DEPENDENCY
+      domain: dependency
+      trigger: 项目没有语言原生行为扫描适配器
+      expected_behavior: 使用 generic/manual fallback 并报告低置信度，不宣称自动分析完整
+      strategies: [detect, degrade]
+      test_ids: [quality-generic-fallback]
+      status: verified
+    - id: R-STATE
+      domain: state
+      trigger: Spec、风险、测试或 diff 在质量结论后变化
+      expected_behavior: 质量完成结论变为 stale 并阻止 merge/complete
+      strategies: [detect, isolate]
+      test_ids: [quality-freshness]
+      status: verified
+  unassessed_required_exposures: []
+beauty:
+  signals:
+    - id: M-STRUCTURE
+      category: structure_responsibility
+      source: design review
+      finding: 质量模型使用独立 quality 模块，避免继续膨胀 impact.py 和 state.py
+      disposition: resolved
+      rationale: 质量事实与影响事实相互引用但职责不同
+    - id: M-READABILITY
+      category: naming_intent
+      source: code and documentation review
+      finding: CLI、Schema 和培训使用一致的中文定义与稳定英文枚举
+      disposition: resolved
+      rationale: 降低采用者理解和长期迁移成本
+    - id: M-YAGNI
+      category: change_isolation
+      source: design review
+      finding: 不实现通用 AST 扫描器、不引入全局四层门禁或固定数字阈值
+      disposition: accepted
+      rationale: 保持框架跨语言和风险自适应
+  unresolved_blockers: []
+verification:
+  status: matched
+  actual_diff_digest: 1619f6ab606b042f28deec7e1c79f84ace30b5cb191848f8b27c39265b6b8c45
+  completed_at: "2026-08-03T07:06:00Z"
+  residual_risks:
+    - generic fallback 不能自动证明所有行为已被发现

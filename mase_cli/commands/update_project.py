@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 import shutil
 import sys
@@ -18,23 +17,18 @@ from mase_cli.config import (
     framework_home as resolve_framework_home,
     load_manifest,
 )
-from mase_cli.rules import RuleSynchronizer
+from mase_cli.rules import (
+    RuleSynchronizer,
+    core_rule_sections,
+    render_rule_sections,
+)
+from mase_cli.layout import layout_paths, resolve_layout
 from mase_cli.schema import GovernanceError, load_yaml_document, validate_payload
 
 
 LEGACY_VERSION = "1.3"
 PathInput = Union[str, Path]
 ALLOWED_STACKS = {"generic", "python", "swift"}
-CORE_RULES_PATTERN = re.compile(
-    r"<!-- MASE:CORE:START source_hash=(?P<hash>[0-9a-f]{64}) -->\n"
-    r"(?P<body>.*?)<!-- MASE:CORE:END -->",
-    re.DOTALL,
-)
-EXTENSION_RULES_PATTERN = re.compile(
-    r"<!-- MASE:PROJECT-EXTENSIONS:START -->\n"
-    r"(?P<body>.*?)<!-- MASE:PROJECT-EXTENSIONS:END -->",
-    re.DOTALL,
-)
 
 
 def _version(framework: Path) -> str:
@@ -54,41 +48,14 @@ def _render_yaml(payload: dict) -> str:
     return yaml.safe_dump(payload, sort_keys=False, allow_unicode=True)
 
 
-def _rule_sections(text: str) -> Optional[tuple[str, str, str]]:
-    core = CORE_RULES_PATTERN.search(text)
-    extensions = EXTENSION_RULES_PATTERN.search(text)
-    if not core and not extensions:
-        return None
-    if not core or not extensions:
-        raise GovernanceError("project rules contain incomplete MASE section markers", code="conflict")
-    body = core.group("body")
-    actual = hashlib.sha256(body.encode("utf-8")).hexdigest()
-    if actual != core.group("hash"):
-        raise GovernanceError(
-            "generated MASE core rule section was modified outside the project extension block",
-            code="conflict",
-        )
-    return body, extensions.group("body"), actual
-
-
-def _render_rule_sections(core: str, extensions: str) -> str:
-    digest = hashlib.sha256(core.encode("utf-8")).hexdigest()
-    return (
-        f"<!-- MASE:CORE:START source_hash={digest} -->\n"
-        f"{core}<!-- MASE:CORE:END -->\n\n"
-        "<!-- MASE:PROJECT-EXTENSIONS:START -->\n"
-        f"{extensions}<!-- MASE:PROJECT-EXTENSIONS:END -->\n"
-    )
-
-
 def _merge_project_rules(current: str, incoming: str) -> tuple[str, Optional[str], str]:
     """Return action, desired text and reason without overwriting ambiguous rules."""
 
     if current == incoming:
         return "none", current, "canonical rules are current"
     try:
-        incoming_sections = _rule_sections(incoming)
-        current_sections = _rule_sections(current)
+        incoming_sections = core_rule_sections(incoming)
+        current_sections = core_rule_sections(current)
     except GovernanceError as exc:
         return "conflict", None, str(exc)
     if incoming_sections is None:
@@ -101,7 +68,7 @@ def _merge_project_rules(current: str, incoming: str) -> tuple[str, Optional[str
             None,
             "legacy project rules differ from the incoming core and cannot be merged safely",
         )
-    desired = _render_rule_sections(incoming_core, current_sections[1])
+    desired = render_rule_sections(incoming_core, current_sections[1])
     if desired == current:
         return "none", current, "canonical rules are current"
     return "update", desired, "canonical core rules changed; project extensions preserved"
@@ -140,6 +107,7 @@ def _metadata_migration(marker: Path, project: Path, target_version: str) -> dic
     target["toolchains"] = sorted(
         {str(item).strip().lower() for item in [*existing_tools, *inferred_tools] if str(item).strip()}
     )
+    target.setdefault("layout", layout_paths(project))
     validate_payload(migrated, "mase-project.schema.json", path=marker)
     return migrated
 
@@ -273,9 +241,12 @@ def check_updates(project_dir: PathInput = ".", framework_home: Optional[PathInp
                 )
             )
 
-    changes_root = project / "openspec" / "changes"
+    changes_root = resolve_layout(project).changes
     if changes_root.is_dir():
-        for change_dir in sorted(item for item in changes_root.iterdir() if item.is_dir()):
+        for change_dir in sorted(
+            item for item in changes_root.iterdir()
+            if item.is_dir() and item.name not in {"archive", "_archived"}
+        ):
             state_path = change_dir / "mase-state.yaml"
             if not state_path.exists():
                 continue
@@ -345,6 +316,16 @@ def check_updates(project_dir: PathInput = ".", framework_home: Optional[PathInp
             "create",
             "impact-chain analysis template is missing; existing change artifacts are not modified",
             source=str(impact_analysis_template),
+        ))
+
+    quality_contract_template = framework / "templates" / "quality-contract.yaml"
+    project_quality_template = project / ".mase" / "quality-contract.template.yaml"
+    if quality_contract_template.is_file() and not project_quality_template.exists():
+        changes.append(_change(
+            ".mase/quality-contract.template.yaml",
+            "create",
+            "quality contract template is missing; existing change artifacts are not modified",
+            source=str(quality_contract_template),
         ))
 
     canonical = framework / "project-rules.md"

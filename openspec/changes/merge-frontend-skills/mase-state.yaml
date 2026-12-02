@@ -1,0 +1,74 @@
+schema: mase-project/v2
+profile: standard
+stack: python
+toolchains: []
+framework_contract:
+  name: MASE
+  version: 2.5.0
+  interface: installed-cli-and-versioned-schemas
+phase: build
+product:
+  has_ui: false
+  has_public_contract: true
+  ui_platform: null
+impact:
+  ui_changed: false
+  ui_change_kind: none
+  paths:
+  - skills/frontend-skill
+  - skills/frontend-design
+  - skills/frontend-degisn
+  - pyproject.toml
+  - tests/test_distribution_integrity.py
+change_risk:
+  level: L3
+  dimensions:
+    public_contract: true
+    core_calculation: false
+    data_write: false
+    authentication: false
+    authorization: false
+    secrets: false
+    quota: false
+    concurrency: false
+    cross_system: false
+    persistent_state_machine: false
+    reversible: true
+    stable_regression: true
+impact_analysis:
+  applicability: required
+  level: L3
+  decision: proceed
+  artifact: impact-analysis.yaml
+  artifact_digest: sha256:10e35658fe02534812da48e32c68b1de1d7a4078c72ed3cd0e4bfc720c2a215a
+  baseline_digest: workspace:2026-08-16-pre-change
+  diff_digest: 8e70cae8454b03be0b22c15434bf26a79cbdc16bf599765ca1f44d3c4ffd931f
+  reconciliation: matched
+risk:
+  triggers:
+  - public_contract_change
+  capabilities:
+    frontend-degisn:
+      profile: standard
+      paths:
+      - skills/frontend-skill
+      - skills/frontend-design
+      - skills/frontend-degisn
+      - pyproject.toml
+      - tests/test_distribution_integrity.py
+gates:
+  impact_analysis: pending
+  contract_differential: pending
+  related_tests: pending
+  impact_reconcile: pending
+  architecture_review: pending
+  independent_review: pending
+  security_review: pending
+  full_chain_smoke: pending
+  rollback_verification: pending
+evidence: []
+dependencies: []
+conflicts_with: []
+blockers: []
+capabilities:
+- frontend-degisn

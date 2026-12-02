@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mase"
-version = "2.4.0"
+version = "2.5.0"
 description = "MASE (Measures AI Software Engineering) — 麦哲思AI软件开发统一流程 CLI"
 requires-python = ">=3.9"
 readme = "README.md"
@@ -49,8 +49,7 @@ include = ["mase_cli*"]
 "share/mase/skills/code-review" = ["skills/code-review/*.md"]
 "share/mase/skills/code-review/references" = ["skills/code-review/references/*.md"]
 "share/mase/skills/flowchart-review" = ["skills/flowchart-review/*.md"]
-"share/mase/skills/frontend-design" = ["skills/frontend-design/*.md"]
-"share/mase/skills/frontend-skill" = ["skills/frontend-skill/*.md"]
+"share/mase/skills/frontend-degisn" = ["skills/frontend-degisn/*.md"]
 "share/mase/skills/git-commit" = ["skills/git-commit/*.md"]
 "share/mase/skills/project-planning-expert" = ["skills/project-planning-expert/*.md"]
 "share/mase/skills/release-software" = ["skills/release-software/*.md"]
