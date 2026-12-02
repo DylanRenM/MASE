@@ -6,9 +6,14 @@ from scripts.estimate_mase_speed_gain import estimate_from_repository
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DECK = ROOT / "training/mase-framework/MASE框架培训讲义V2.4.pptx"
-PURPOSE = "让 Agentic Coding 高效交付正确、健壮、优化且易于维护的代码"
-OUTCOMES = ("高效交付", "需求正确", "运行健壮", "质量优化", "整洁可维护")
+DECK = ROOT / "training/mase-framework/MASE框架培训讲义V2.5.pptx"
+PURPOSE = "让 Agentic Coding 高效开发并交付正确、可靠、优美的代码"
+OUTCOMES = (
+    "正确性管理需求边界",
+    "可靠性管理异常边界",
+    "优美性管理软件的易读性与长期可维护性",
+    "高效性管理经过验证的交付成本",
+)
 
 
 def _deck_text() -> str:

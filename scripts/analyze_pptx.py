@@ -11,7 +11,7 @@ from pptx import Presentation
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PPTX = ROOT / "training/mase-framework/MASE框架培训讲义V2.4.pptx"
+DEFAULT_PPTX = ROOT / "training/mase-framework/MASE框架培训讲义V2.5.pptx"
 
 
 def analyze(path: Path) -> dict[str, object]:

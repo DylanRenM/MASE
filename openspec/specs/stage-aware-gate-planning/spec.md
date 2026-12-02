@@ -29,6 +29,17 @@ The system SHALL classify gate instances as analysis, micro, capability, final, 
 - **WHEN** a historical behavior change has missing or stale analysis-stage evidence
 - **THEN** the plan blocks design/build routing and identifies the required impact action
 
+### Requirement: 需求确认门禁按用户行为触发
+MASE SHALL 仅对影响用户行为的 change 将 `requirement_confirmation` 列为 development 时点必做的 manual gate，并 SHALL 对纯内部重构或无 UI 变化的 change 不包含该 gate。
+
+#### Scenario: 影响用户行为的 change 需要需求确认
+- **WHEN** change 命中 `observable_behavior_change` 或存在 UI 变化
+- **THEN** GatePlan 将 `requirement_confirmation` 列为 development 时点必做 manual gate
+
+#### Scenario: 纯内部重构不触发需求确认
+- **WHEN** change 既无 `observable_behavior_change` 也无 UI 变化
+- **THEN** GatePlan 不包含 `requirement_confirmation`
+
 ### Requirement: Final candidate freeze
 For projects using canonical gate definitions, the system SHALL bind candidate-bound final gates to an explicit frozen candidate digest created only after tasks, required analysis/reconciliation gates, other non-final gates, and blockers permit final verification.
 

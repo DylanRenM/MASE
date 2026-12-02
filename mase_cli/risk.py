@@ -275,6 +275,14 @@ def derive_gate_plan(
     else:
         gates.add("p0_e2e")
         change_risk_reasons = (*change_risk_reasons, f"unknown_ui_change_kind:{ui_kind}")
+    # 需求确认只在「影响用户可见行为」时必做：可观察行为变更或存在 UI 变化。
+    # 纯内部重构、无 UI 变化的 Bug 修复豁免，不阻塞进入下一阶段。
+    has_user_visible_behavior = (
+        "observable_behavior_change" in known
+        or (has_ui and ui_kind != "none")
+    )
+    if not has_user_visible_behavior:
+        gates.discard("requirement_confirmation")
     declared = set(str(item) for item in (declared_gates or []))
     missing = tuple(sorted(gates - declared)) if declared_gates is not None else ()
     capability_unknown = tuple(

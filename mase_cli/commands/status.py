@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Optional, Union
 
 from mase_cli.baseline import load_baseline
+from mase_cli.layout import resolve_layout
 from mase_cli.schema import GovernanceError
 from mase_cli.state import StatusReport, inspect_change_status
 
@@ -65,6 +66,7 @@ class PortfolioReport:
     diagnostics: tuple[Diagnostic, ...] = ()
     baseline_debt: int = 0
     expired_baseline: int = 0
+    layout: str = ""
 
     @property
     def consistent(self) -> bool:
@@ -82,11 +84,12 @@ class PortfolioReport:
             "conflicts": [item.to_dict() for item in self.conflicts],
             "diagnostics": [item.to_dict() for item in self.diagnostics],
             "baseline": {"debt": self.baseline_debt, "expired": self.expired_baseline},
+            "layout": self.layout,
         }
 
 
 def _changes_root(root: Path) -> Path:
-    return root / "openspec" / "changes"
+    return resolve_layout(root).changes
 
 
 def _select_change(root: Path, name: str) -> Path:
@@ -159,12 +162,16 @@ def _dependency_issues(reports: dict[str, StatusReport]) -> dict[str, list[str]]
 
 
 def _portfolio(root: Path) -> PortfolioReport:
-    changes_root = _changes_root(root)
+    layout = resolve_layout(root)
+    changes_root = layout.changes
     if not changes_root.exists():
-        return PortfolioReport(())
+        return PortfolioReport((), layout=layout.label)
     reports: dict[str, StatusReport] = {}
     diagnostics: list[Diagnostic] = []
-    for change in sorted(item for item in changes_root.iterdir() if item.is_dir()):
+    for change in sorted(
+        item for item in changes_root.iterdir()
+        if item.is_dir() and item.name not in {"archive", "_archived"}
+    ):
         state = change / "mase-state.yaml"
         if not state.exists():
             if (change / "proposal.md").exists() or (change / "tasks.md").exists():
@@ -247,6 +254,7 @@ def _portfolio(root: Path) -> PortfolioReport:
         tuple(diagnostics),
         debt,
         expired,
+        layout.label,
     )
 
 
@@ -273,7 +281,7 @@ def run(project_dir: Union[str, Path] = ".", change: Optional[str] = None, json_
             print(f"  ! {issue}")
     else:
         marker = "✓" if report.consistent else "✗"
-        print(f"{marker} MASE portfolio · {len(report.changes)} active change(s)")
+        print(f"{marker} MASE portfolio · layout={report.layout} · {len(report.changes)} active change(s)")
         if report.changes:
             print("  CHANGE              PHASE      LIFECYCLE          TASKS  PROFILE   STATUS")
             for item in report.changes:

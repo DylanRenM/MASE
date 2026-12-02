@@ -1,0 +1,74 @@
+schema: mase-project/v2
+profile: standard
+stack: python
+toolchains: []
+framework_contract:
+  name: MASE
+  version: 2.5.0
+  interface: installed-cli-and-versioned-schemas
+phase: build
+product:
+  has_ui: false
+  has_public_contract: true
+  ui_platform: null
+impact:
+  ui_changed: false
+  ui_change_kind: none
+  paths:
+  - mase_cli/rules.py
+  - mase_cli/gates.py
+  - mase_cli/state.py
+  - project-rules.md
+  - tests/test_mase_gate_planning.py
+change_risk:
+  level: L3
+  dimensions:
+    public_contract: true
+    core_calculation: false
+    data_write: false
+    authentication: false
+    authorization: false
+    secrets: false
+    quota: false
+    concurrency: false
+    cross_system: false
+    persistent_state_machine: false
+    reversible: true
+    stable_regression: true
+impact_analysis:
+  applicability: required
+  level: L3
+  decision: proceed
+  artifact: impact-analysis.yaml
+  artifact_digest: sha256:9862c3ac12094d5a0ddd27f3997616ba4a1f39407cf776b3daea06a264c644c7
+  baseline_digest: workspace:2026-08-16-pre-change
+  diff_digest: planned
+  reconciliation: pending
+risk:
+  triggers:
+  - public_contract_change
+  capabilities:
+    context_adapter_and_gate_freshness:
+      profile: standard
+      paths:
+      - mase_cli/rules.py
+      - mase_cli/gates.py
+      - mase_cli/state.py
+      - project-rules.md
+      - tests/test_mase_gate_planning.py
+gates:
+  impact_analysis: pending
+  contract_differential: pending
+  related_tests: pending
+  impact_reconcile: pending
+  architecture_review: pending
+  independent_review: pending
+  security_review: pending
+  full_chain_smoke: pending
+  rollback_verification: pending
+evidence: []
+dependencies: []
+conflicts_with: []
+blockers: []
+capabilities:
+- context-adapter-and-gate-freshness

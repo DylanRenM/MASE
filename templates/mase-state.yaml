@@ -5,9 +5,13 @@ stack: generic
 toolchains: []
 framework_contract:
   name: MASE
-  version: 2.4.0
+  version: 2.5.0
   interface: installed-cli-and-versioned-schemas
 phase: draft
+
+# baseline：新项目首个 change 或首次建立独立 Capability 基线；
+# incremental：已有系统的新需求、修复、重构、优化或安全加固。Mode 不改变 Profile、Change Risk 或影响等级。
+change_mode: incremental
 
 # 仅在计划、打包、发布、部署、线上验证或恢复时声明 Release Overlay。
 # release:

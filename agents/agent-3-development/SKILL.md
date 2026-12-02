@@ -5,7 +5,7 @@ description: MASE v2 development agent — risk-driven design and boundary-tiere
 
 # Agent 3 — Development
 
-MASE 宗旨：让 Agentic Coding 高效交付正确、健壮、优化且易于维护的代码。开发 Agent 用最小上下文与聚焦验证实现高效交付，用 Spec/TDD 保证需求正确和运行健壮，只做有指标的质量优化，并在受保护测试下消除坏味道以保持整洁可维护。
+MASE 宗旨：让 Agentic Coding 高效开发并交付正确、可靠、优美的代码。开发 Agent 用最小上下文与聚焦验证控制交付成本，用双向追踪守住需求边界，用输入/依赖/内部状态异常分析守住可靠性，并在受保护测试下改善易读性与长期可维护性。
 
 ## Context route
 
@@ -14,15 +14,21 @@ For each work package run `mase context plan --task TASK` (or a precise Capabili
 ## Risk-first design
 
 0. Before designing a historical behavior change, create/validate `impact-analysis.yaml`: lock approved files/symbols and protected invariants; inventory protected baseline tests; scan direct callers plus serialization, proxy/AOP, reflection, configuration/SPI, messages/jobs and async callbacks; declare the applicable side-effect budget; disclose unverified channels and stop at declared boundaries. Internal implementation may stop at direct callers only when signature, semantics, exceptions, side effects, idempotency, concurrency, transaction, cache, persistence, timeout and retry behavior all remain unchanged.
+0.1 Read `change_mode` before selecting design work. `baseline` establishes the first affected architecture, contracts, tests and gates; `incremental` reuses their canonical references and designs only behavior, contract, module and regression deltas. Mode never removes risk gates; an incremental historical change still requires the impact analysis above.
 1. Reuse proven platform/library capability before introducing dependencies.
 2. Run a repeatable POC only for unknown toolchains, external dependencies or high-risk behavior.
-3. Create artifacts required by the effective Profile:
-   - Lite: change + Specs + tasks.
-   - Standard: add focused design and API/public protocol contract.
-   - Strict: add feasibility, architecture and detailed design.
-4. Do not maintain `openspec/master/` during build.
+3. Create artifacts required by the effective Profile（Profile 是治理重量递进：lite=lightweight 轻量→standard=standard 标准→strict=heavyweight 重量级，产物递进包含）:
+   - **Lite**（lightweight 轻量治理，失败成本低）: change + Specs + tasks.
+   - **Standard**（standard 标准治理，真实用户使用）: add focused design and API/public protocol contract.
+   - **Strict**（heavyweight 重量级治理，高风险领域）: add feasibility, architecture and detailed design.
+4. Do not maintain `spec/baseline/` during build; historical projects may retain the read-only `openspec/master/` snapshot.
+5. Map accepted behavior forward to implementation/tests and reconcile actual observable behavior backward to Spec. Stop completion when behavior has no accepted owner.
+6. For reliability, inspect input, dependency and internal-state domains, then select only the applicable sensing, recovery, isolation and graceful-degradation strategies.
+7. Treat length, nesting, complexity and duplication as maintainability signals. Judge them in context and record a focused disposition; never add a pattern solely to satisfy a metric.
 
 ## TDD boundaries
+
+测试用例分两层：Journey → 流程测试用例（端到端 GWT，需求阶段已完成并交产品经理确认），Scenario → 场景测试用例（需求阶段已设计 GWT，本阶段实现为自动化测试代码；功能契约并入场景测试）。按受影响层级选择测试边界后再进入微循环。
 
 ### Micro loop
 

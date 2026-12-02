@@ -106,12 +106,11 @@ def _read(path):
 
 def test_distributed_canonical_rules_have_valid_core_hash():
     """分发源自身及其 IDE adapter 必须保持 canonical 一致。"""
-    from mase_cli.commands.update_project import _rule_sections
-    from mase_cli.rules import RuleSynchronizer
+    from mase_cli.rules import RuleSynchronizer, core_rule_sections
 
     root = Path(__file__).resolve().parents[1]
     canonical = root / "project-rules.md"
-    sections = _rule_sections(canonical.read_text(encoding="utf-8"))
+    sections = core_rule_sections(canonical.read_text(encoding="utf-8"))
 
     assert sections is not None
     for relative, expected in RuleSynchronizer(canonical).render_all().items():
@@ -276,10 +275,11 @@ class TestApplyUpdates:
 
     def test_marked_rule_extensions_survive_core_update(self, temp_project, framework_home):
         from mase_cli.commands import update_project
+        from mase_cli.rules import render_rule_sections
 
         rules_path = Path(temp_project) / "project-rules.md"
         rules_path.write_text(
-            update_project._render_rule_sections("# old generated core\n", "Local rule: keep exactly\n"),
+            render_rule_sections("# old generated core\n", "Local rule: keep exactly\n"),
             encoding="utf-8",
         )
         changes = update_project.check_updates(temp_project, framework_home)
@@ -293,10 +293,11 @@ class TestApplyUpdates:
 
     def test_modified_marked_core_conflicts_and_is_backed_up(self, temp_project, framework_home):
         from mase_cli.commands import update_project
+        from mase_cli.rules import render_rule_sections
 
         rules_path = Path(temp_project) / "project-rules.md"
         rules_path.write_text(
-            update_project._render_rule_sections("# generated core\n", "Local extension\n"),
+            render_rule_sections("# generated core\n", "Local extension\n"),
             encoding="utf-8",
         )
         rules_path.write_text(

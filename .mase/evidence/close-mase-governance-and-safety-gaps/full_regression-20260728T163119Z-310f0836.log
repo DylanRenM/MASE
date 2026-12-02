@@ -1,0 +1,22 @@
+........................................................................ [ 43%]
+........................................................................ [ 87%]
+.....................                                                    [100%]
+165 passed in 12.62s
+
+added 45 packages in 4s
+
+17 packages are looking for funding
+  run `npm fund` for details
+
+> mase@2.3.0 test
+> vitest run
+
+
+ RUN  v4.1.10 /Users/dylanren/Documents/trae_projects/MASE
+
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  00:31:19
+   Duration  135ms (transform 19ms, setup 0ms, import 28ms, tests 36ms, environment 0ms)
+

@@ -1,12 +1,14 @@
-# MASE v2.4
+# MASE v2.5
 
 MASE（Measures AI Software Engineering）是一套风险自适应 AI 软件工程框架：用可验收需求、影响链分析、契约、TDD 和适用 P0 保住质量底线；用 Profile、Change Risk L1–L4 和历史代码影响等级共同控制过程重量，并把可手测、可合并、可发布拆成不同验证里程碑。
 
 ## 设计宗旨
 
-**让 Agentic Coding 高效交付正确、健壮、优化且易于维护的代码，确保正确满足需求、软件可靠运行，并持续消除坏味道。**
+**让 Agentic Coding 高效开发并交付正确、可靠、优美的代码。**
 
-MASE 用五个结果检验自己：**高效交付、需求正确、运行健壮、质量优化、整洁可维护**。快不是少做质量工作，而是尽早跑最相关的验证、将昂贵认证放在真正需要的时点，并消除等价重复、无效上下文和返工。
+MASE 用四个维度检验自己：**正确性管理需求边界，可靠性管理异常边界，优美性管理软件的易读性与长期可维护性，高效性管理经过验证的交付成本**。快不是少做质量工作，而是尽早跑最相关的验证、将昂贵认证放在真正需要的时点，并消除等价重复、无效上下文和返工。
+
+正确性同时要求需求到实现/测试的正向覆盖，以及实际可观察行为到已接受 Spec 的反向归属；可靠性按输入、依赖和内部状态三类异常域选择感知、恢复、隔离或优雅退化；优美性通过“信号—判断—处置”消除真正影响理解和演进的坏味道，不以机械阈值或强制设计模式代替工程判断。
 
 ### 2.4 提速估算
 
@@ -44,7 +46,7 @@ mase init api -p api_pkg -c auth catalog
 - Brownfield 可审核遗留失败基线；API/P0/凭据等硬门禁不可普通基线化。
 - `mase status` 默认显示全部活动 change、依赖、影响路径冲突和基线债务。
 - Lite 小循环只跑相关测试；Capability/最终边界再扩大验证。
-- `openspec/master/` 只在归档时生成快照，不在开发中双写。
+- 新项目使用 `spec/changes/` 和 `spec/capabilities/`；`spec/baseline/` 只在归档时生成快照，不在开发中双写。历史项目的 `openspec/` 布局继续兼容。
 - 产品实例、通用培训、研究演示、历史备份和生成物不进入 MASE 仓库；MASE 培训材料与运行时物理分区。
 
 ## 命令
@@ -57,6 +59,7 @@ mase status     多 change portfolio；--change 查看详情
 mase fix        创建或提升低风险单文件修复
 mase gate       运行自动门禁或记录结构化人工证据
 mase impact     分类、校验、复扫并生成影响范围/测试范围/回滚视图
+mase quality    校验正确、可靠、优美质量契约及绑定输入的新鲜度
 mase metrics    真实 Token 或 context proxy
 mase context plan --change my-change --json
 mase update     非破坏迁移，支持 --dry-run

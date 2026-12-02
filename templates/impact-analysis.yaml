@@ -45,6 +45,11 @@ change_declaration:
   spec_changes: []
   incidental_changes: []
   non_spec_changes: []
+behavior_traceability:
+  status: planned
+  planned_behaviors: []
+  actual_behaviors: []
+  unplanned_behaviors: []
 callers: []
 implicit_channels:
   - {kind: serialization, status: unverified, risk: controlled}

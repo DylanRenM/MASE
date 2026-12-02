@@ -1,0 +1,144 @@
+schema: mase-impact-analysis/v1
+applicability: required
+comparison:
+  baseline: workspace:2026-08-16-pre-change
+  diff_digest: planned
+  spec_inputs:
+  - proposal.md
+  - design.md
+  - specs/context-adapter-and-gate-freshness/spec.md
+  contract_inputs: []
+adapter:
+  name: generic-manifest
+  version: '1.0'
+  rules_digest: pending
+  confidence: high
+  inputs:
+  - mase_cli/rules.py
+  - mase_cli/gates.py
+  - mase_cli/state.py
+change_points:
+- id: generated-adapter-routing
+  path: mase_cli/rules.py
+  symbol: RuleSynchronizer.render
+  change_type: external_contract
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+- id: gate-evidence-freshness
+  path: mase_cli/state.py
+  symbol: _effective_gate_states
+  change_type: business_semantics
+  core_path: true
+  call_frequency: high
+  semantics_preserved: false
+  side_effects_preserved: true
+approved_paths:
+- mase_cli/rules.py
+- mase_cli/gates.py
+- mase_cli/state.py
+- project-rules.md
+- tests/test_mase_gate_planning.py
+- openspec/changes/fix-context-adapter-and-gate-freshness
+approved_symbols:
+- RuleSynchronizer.render
+- Gate Runner effective input derivation
+- _effective_gate_states
+forbidden_paths:
+- ../项目产出的自动度量
+- global Python environments
+- installed package directories
+protected_invariants:
+- Gate Runner remains the sole producer of automatic passed evidence
+- A changed lock, config, impact artifact, or selected test makes evidence stale
+- Generated adapters do not require the full rule source before context routing
+call_graph:
+  status: verified
+  reason: Gate execution and status inspection share the gate-definition/input path.
+  baseline_edges:
+  - caller: mase_cli.gates.execute_defined_gate
+    callee: mase_cli.evidence.run_gate
+    via: direct function call
+  - caller: mase_cli.state._effective_gate_states
+    callee: mase_cli.evidence.assess_evidence
+    via: evidence freshness evaluation
+  planned_changes:
+  - operation: add
+    caller: mase_cli.state._effective_gate_states
+    callee: mase_cli.gates.effective_gate_inputs
+    via: shared Gate Runner input derivation
+  actual_changes: []
+  unplanned_changes: []
+protected_tests:
+  baseline: workspace:2026-08-16-pre-change
+  selectors:
+  - tests/test_mase_gate_planning.py
+  - tests/test_mase_context.py
+  - tests/test_distribution_integrity.py
+  manifest_digest: pending
+  changes: []
+effect_budget:
+  status: verified
+  reason: Runtime continues to read existing project files and write only normal evidence/state.
+  allowed:
+    file_reads: [gate definitions, test manifest, change state]
+    file_writes: [normal Gate Runner evidence and state]
+    persistence_writes: []
+    external_calls: []
+    messages: []
+  forbidden: [adopting-project changes, global environment writes]
+  observed_extra: []
+change_declaration:
+  spec_changes: [generated adapter routing, evidence freshness consistency]
+  incidental_changes: []
+  non_spec_changes: []
+behavior_traceability:
+  status: planned
+  planned_behaviors: [adapter-context-plan, status-full-input-freshness]
+  actual_behaviors: []
+  unplanned_behaviors: []
+callers:
+- id: generated-adapter-consumer
+  path: mase_cli/rules.py
+  symbol: RuleSynchronizer.render
+  depth: 1
+  first_party: true
+  via: generated adapter
+- id: status-cli-consumer
+  path: mase_cli/state.py
+  symbol: _effective_gate_states
+  depth: 1
+  first_party: true
+  via: mase status
+implicit_channels:
+- {kind: serialization, status: discovered, risk: controlled}
+- {kind: configuration_spi, status: discovered, risk: controlled}
+- {kind: proxy_aop, status: checked_empty, risk: controlled}
+- {kind: reflection, status: checked_empty, risk: controlled}
+- {kind: async_callback, status: checked_empty, risk: controlled}
+boundaries:
+- {id: cli, kind: cli, path: mase_cli/main.py, depth: 2}
+terminations:
+- {branch: generated-adapter, reason: repository_boundary, depth: 2}
+classification:
+  level: L3
+  reasons: [generated process contract and automatic evidence status semantics]
+decision: {status: proceed, strategy: scoped-change}
+verification:
+  test_types: [unit, contract_differential]
+  tests: [tests/test_mase_gate_planning.py, tests/test_mase_context.py]
+  fixture_sources: [temporary project fixture]
+  expected_differences: [fresh evidence no longer reported stale]
+  side_effect_isolation: temporary test projects
+recovery:
+  strategy: restore prior input-derivation path and adapter rendering
+  data_compatibility: evidence records remain backward-compatible
+reconciliation:
+  status: pending
+  actual_diff_digest: ''
+  actual_paths: []
+  unplanned_paths: []
+  actual_symbols: []
+  unplanned_symbols: []
+residual_risks: [manual gates require independent approvers]

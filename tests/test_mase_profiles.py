@@ -22,6 +22,35 @@ def test_registry_loads_three_profiles_with_increasing_rigor():
     assert "independent_review" in registry.get("strict").hard_gates
 
 
+def test_requirement_confirmation_is_hard_gate_for_all_profiles():
+    registry = ProfileRegistry(ROOT / "profiles")
+
+    for name in ("lite", "standard", "strict"):
+        assert "requirement_confirmation" in registry.get(name).hard_gates
+
+
+def test_requirement_confirmation_gate_plan_follows_user_visible_behavior():
+    registry = ProfileRegistry(ROOT / "profiles")
+
+    behavior = derive_gate_plan(
+        registry, "lite", ["observable_behavior_change"],
+    )
+    ui = derive_gate_plan(
+        registry, "lite", [],
+        product={"has_ui": True},
+        impact={"ui_change_kind": "interaction", "critical_journey": False},
+        change_risk={"level": "L2", "dimensions": {}},
+    )
+    internal = derive_gate_plan(
+        registry, "lite", [],
+        product={"has_ui": False},
+    )
+
+    assert "requirement_confirmation" in behavior.required_gates
+    assert "requirement_confirmation" in ui.required_gates
+    assert "requirement_confirmation" not in internal.required_gates
+
+
 def test_untrusted_file_input_escalates_only_the_capability():
     registry = ProfileRegistry(ROOT / "profiles")
 
@@ -180,5 +209,6 @@ def test_release_surfaces_share_version_and_mit_license():
     project_version = re.search(r'^version = "([^"]+)"', pyproject, re.MULTILINE).group(1)
 
     assert mase_cli.__version__ == project_version == manifest["version"] == package["version"]
+    assert manifest["version"] == "2.5.0"
     assert manifest["license"] == package["license"] == "MIT"
     assert 'license = { text = "MIT" }' in pyproject

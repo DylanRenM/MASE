@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import argparse
 import json
+from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any
 
 
 ALLOWED_TOP_LEVEL_DIRECTORIES = frozenset(
     {
-        ".git", ".github", ".mase", "agents", "docs", "mase_cli", "openspec",
+        ".git", ".github", ".mase", "agents", "docs", "mase_cli", "openspec", "spec",
         "profiles", "schemas", "scripts", "skills", "templates", "tests", "training",
     }
 )
@@ -34,20 +35,59 @@ ALLOWED_MASE_TRAINING_FILES = frozenset(
     {
         "MASE框架培训大纲.xlsx", "MASE框架培训讲义V1.pptx",
         "MASE框架培训讲义V2.3.pptx", "MASE框架培训讲义V2.4.pptx",
-        "mase-training-v2.4.yaml",
+        "MASE框架培训讲义V2.5.pptx", "mase-training-v2.4.yaml",
+        "mase-training-v2.5.yaml",
     }
 )
 GENERATED_DIRECTORY_NAMES = frozenset(
     {"node_modules", "build", ".build", "dist"}
 )
+# Codes describing the auditor's own machine-local artifacts. A path excluded by the
+# repository's .gitignore is not repository content, so it is tolerated for these codes
+# only. Content rules (docs, training) stay absolute and are never hidden by .gitignore.
+LOCAL_RESIDUE_CODES = frozenset({"unexpected_root", "generated_debris"})
+
+
+def _gitignore_patterns(root: Path) -> tuple[str, ...]:
+    """Return the root .gitignore patterns, normalized for path matching.
+
+    Negated patterns are not supported: the auditor only needs to recognize
+    machine-local residue, and silently mis-reading a negation would weaken the
+    guard. An unreadable or absent file yields no patterns, keeping strict behavior.
+    """
+
+    file = root / ".gitignore"
+    if not file.is_file():
+        return ()
+    patterns: list[str] = []
+    for line in file.read_text(encoding="utf-8", errors="replace").splitlines():
+        entry = line.strip()
+        if not entry or entry.startswith("#") or entry.startswith("!"):
+            continue
+        patterns.append(entry.strip("/"))
+    return tuple(patterns)
+
+
+def _is_gitignored(relative: str, patterns: tuple[str, ...]) -> bool:
+    parts = relative.split("/")
+    for pattern in patterns:
+        if "/" in pattern:
+            if relative == pattern or relative.startswith(f"{pattern}/"):
+                return True
+        elif any(fnmatch(part, pattern) for part in parts):
+            return True
+    return False
 
 
 def audit_repository(root: Path, *, ignore_os_metadata: bool = True) -> dict[str, Any]:
     root = root.expanduser().resolve()
     issues: dict[str, dict[str, str]] = {}
+    ignore_patterns = _gitignore_patterns(root)
 
     def add(path: Path, code: str, message: str) -> None:
         relative = path.relative_to(root).as_posix()
+        if code in LOCAL_RESIDUE_CODES and _is_gitignored(relative, ignore_patterns):
+            return
         issues.setdefault(relative, {"path": relative, "code": code, "message": message})
 
     for entry in root.iterdir():

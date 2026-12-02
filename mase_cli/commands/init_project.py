@@ -51,6 +51,11 @@ def _common_project_files(project: Path, name: str, stack: str, profile: str, ro
             "profile": profile,
             "stack": stack,
             "toolchains": [],
+            "layout": {
+                "name": "spec",
+                "changes": "spec/changes",
+                "capabilities": "spec/capabilities",
+            },
         }
     }
     _write(project / ".mase.yaml", yaml.safe_dump(metadata, sort_keys=False, allow_unicode=True))
@@ -87,6 +92,16 @@ def _common_project_files(project: Path, name: str, stack: str, profile: str, ro
             project / ".mase" / "impact-analysis.template.yaml",
             impact_template.read_text(encoding="utf-8"),
         )
+    quality_template = root / str(
+        manifest["canonical"].get(
+            "quality_contract_template", "templates/quality-contract.yaml"
+        )
+    )
+    if quality_template.is_file():
+        _write(
+            project / ".mase" / "quality-contract.template.yaml",
+            quality_template.read_text(encoding="utf-8"),
+        )
     sandbox_template = root / "templates" / "sandbox.config.json"
     if sandbox_template.is_file():
         _write(
@@ -97,7 +112,7 @@ def _common_project_files(project: Path, name: str, stack: str, profile: str, ro
         sandbox = project / "tests" / "e2e" / "sandbox"
         for child in SANDBOX_SUBDIRS:
             (sandbox / child).mkdir(parents=True, exist_ok=True)
-    for directory in ("openspec/changes", "docs", "scripts"):
+    for directory in ("spec/changes", "spec/capabilities", "docs", "scripts"):
         (project / directory).mkdir(parents=True, exist_ok=True)
     canonical_rules = root / str(manifest["canonical"]["rules"])
     _write(project / "project-rules.md", canonical_rules.read_text(encoding="utf-8"))

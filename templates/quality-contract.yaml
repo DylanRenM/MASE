@@ -1,0 +1,25 @@
+# 完整 change 的正确、可靠、优美质量事实源；Lite 在 change.md 中维护紧凑同构字段。
+schema: mase-quality-contract/v1
+applicability: required
+bindings:
+  spec_digest: pending
+  rules_digest: pending
+  risk_digest: pending
+  test_manifest_digest: pending
+  diff_paths: []
+  diff_digest: planned
+correctness:
+  accepted_behaviors: []
+  observable_behaviors: []
+  unowned_behaviors: []
+reliability:
+  exposures: []
+  unassessed_required_exposures: []
+beauty:
+  signals: []
+  unresolved_blockers: []
+verification:
+  status: planned
+  actual_diff_digest: ""
+  completed_at: ""
+  residual_risks: []

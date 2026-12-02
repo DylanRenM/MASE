@@ -22,7 +22,11 @@ node_modules/
 *.bak
 *~
 .build/
+build/
 dist/
+
+# Local tool residue (not framework content)
+uv.lock
 
 # E2E Sandbox (runtime artifacts)
 e2e/sandbox/

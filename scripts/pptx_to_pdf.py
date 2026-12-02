@@ -10,7 +10,7 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PPTX = ROOT / "training/mase-framework/MASE框架培训讲义V2.4.pptx"
+DEFAULT_PPTX = ROOT / "training/mase-framework/MASE框架培训讲义V2.5.pptx"
 
 
 def convert(pptx: Path, output_dir: Path) -> Path:

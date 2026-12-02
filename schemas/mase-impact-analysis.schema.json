@@ -97,6 +97,17 @@
         "non_spec_changes": {"$ref": "#/$defs/strings"}
       }
     },
+    "behavior_traceability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "planned_behaviors", "actual_behaviors", "unplanned_behaviors"],
+      "properties": {
+        "status": {"enum": ["planned", "matched", "expanded"]},
+        "planned_behaviors": {"$ref": "#/$defs/strings"},
+        "actual_behaviors": {"$ref": "#/$defs/strings"},
+        "unplanned_behaviors": {"$ref": "#/$defs/strings"}
+      }
+    },
     "callers": {
       "type": "array",
       "items": {"$ref": "#/$defs/caller"}

@@ -9,6 +9,7 @@ required_artifacts:
   - api_contract
   - tasks
 hard_gates:
+  - requirement_confirmation
   - api_contract
   - p0_e2e
   - full_regression

@@ -51,6 +51,40 @@ def test_finder_metadata_is_ignored_consistently(tmp_path):
     assert json.loads(result.stdout) == {"ok": True, "issues": []}
 
 
+def test_gitignored_local_residue_is_tolerated(tmp_path):
+    (tmp_path / ".gitignore").write_text(
+        "node_modules/\nbuild/\ndist/\n*.egg-info/\n.venv/\nuv.lock\n",
+        encoding="utf-8",
+    )
+    for relative in ("node_modules", "build", "dist", ".venv", "demo.egg-info"):
+        (tmp_path / relative).mkdir()
+    (tmp_path / "uv.lock").write_text("", encoding="utf-8")
+    (tmp_path / "embedded-product").mkdir()
+
+    result = run_audit(tmp_path)
+    payload = json.loads(result.stdout)
+
+    assert result.returncode == 1
+    assert {issue["path"] for issue in payload["issues"]} == {"embedded-product"}
+
+
+def test_guarded_docs_and_training_are_not_hidden_by_gitignore(tmp_path):
+    (tmp_path / ".gitignore").write_text("docs/\ntraining/\n", encoding="utf-8")
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "rogue.xlsx").write_text("content", encoding="utf-8")
+    (tmp_path / "training").mkdir()
+    (tmp_path / "training" / "ai4se").mkdir()
+
+    result = run_audit(tmp_path)
+    payload = json.loads(result.stdout)
+
+    assert result.returncode == 1
+    assert {issue["path"] for issue in payload["issues"]} == {
+        "docs/rogue.xlsx",
+        "training/ai4se",
+    }
+
+
 def test_embedded_products_and_legacy_roots_are_absent():
     for relative in (
         "bazi-encyclopedia",

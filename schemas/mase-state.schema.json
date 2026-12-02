@@ -26,6 +26,9 @@
     "phase": {
       "enum": ["draft", "proposal", "design", "build", "verify", "retro", "release", "complete", "archived"]
     },
+    "change_mode": {
+      "enum": ["baseline", "incremental"]
+    },
     "release": {
       "type": "object",
       "required": [

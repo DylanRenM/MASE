@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping, Optional, Union
 
 from mase_cli.config import load_manifest
+from mase_cli.layout import resolve_layout
 from mase_cli.schema import GovernanceError, load_yaml_document
 
 
@@ -186,7 +187,7 @@ def build_context_plan(
     root = Path(project_root).expanduser().resolve()
     if Path(change_name).name != change_name or change_name in {"", ".", ".."}:
         raise GovernanceError("change name must be a single safe path component", code="invalid_name")
-    change = root / "openspec" / "changes" / change_name
+    change = resolve_layout(root).changes / change_name
     state_path = change / "mase-state.yaml"
     if not state_path.is_file():
         raise GovernanceError(f"change state not found: {change_name}", path=state_path, code="not_found")

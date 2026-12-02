@@ -102,6 +102,37 @@ def test_status_uses_evidence_freshness_instead_of_raw_passed(tmp_path):
     assert any("api_contract=stale" in issue for issue in stale.issues)
 
 
+def test_status_uses_the_same_full_input_set_as_gate_runner(tmp_path):
+    _write_change(tmp_path)
+    (tmp_path / "lock.txt").write_text("v1\n", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    selected = tmp_path / "tests" / "test_feature.py"
+    selected.write_text("def test_feature(): pass\n", encoding="utf-8")
+    _write_test_manifest(tmp_path, [{
+        "id": "feature.unit",
+        "tier": "unit",
+        "runner": "pytest",
+        "selectors": ["tests/test_feature.py"],
+        "paths": ["src/**"],
+    }])
+    _write_gates(tmp_path, {
+        "related_tests": {
+            "stage": "micro",
+            "command": ["python3", "-c", "print('ok')", "{selected_tests}"],
+            "inputs": ["src/feature.py"],
+            "dependency_locks": ["lock.txt"],
+            "config_inputs": [".mase/tests.yaml"],
+            "test_tiers": ["unit"],
+        },
+    })
+
+    execute_defined_gate(tmp_path, "demo", "related_tests")
+
+    assert status.get_status(tmp_path, "demo").effective_gates["related_tests"] == "passed"
+    selected.write_text("def test_feature(): assert True\n", encoding="utf-8")
+    assert status.get_status(tmp_path, "demo").effective_gates["related_tests"] == "stale"
+
+
 def test_status_reports_missing_log_and_invalid_artifact(tmp_path):
     change = _write_change(tmp_path)
     passed = _pass_api(tmp_path, change)
@@ -290,6 +321,61 @@ def test_candidate_freeze_requires_merge_but_not_release_gates(tmp_path):
 
     assert candidate.id
     assert status.get_status(tmp_path, "demo").verification_milestone == "candidate_frozen"
+
+
+def test_freeze_requires_requirement_confirmation_for_ui_change(tmp_path):
+    change = _write_change(tmp_path)
+    payload = yaml.safe_load((change / "mase-state.yaml").read_text(encoding="utf-8"))
+    payload["product"] = {"has_ui": True, "ui_platform": "web"}
+    payload["impact"] = {"ui_changed": True, "paths": ["src/**"]}
+    (change / "mase-state.yaml").write_text(
+        yaml.safe_dump(payload, sort_keys=False), encoding="utf-8"
+    )
+    _write_gates(tmp_path, {
+        "requirement_confirmation": {
+            "stage": "analysis", "required_at": "development",
+            "mode": "manual", "command": ["manual"],
+            "inputs": ["project-rules.md"],
+        },
+        "related_tests": {
+            "stage": "micro", "required_at": "development",
+            "command": ["python3", "-c", "print('related')"],
+            "inputs": ["src/feature.py"],
+        },
+        "api_contract": {
+            "stage": "capability", "required_at": "merge",
+            "command": ["python3", "-c", "print('api')"],
+            "inputs": ["src/feature.py"],
+        },
+        "p0_e2e": {
+            "stage": "capability", "required_at": "merge",
+            "command": ["python3", "-c", "print('p0')"],
+            "inputs": ["src/feature.py"],
+        },
+        "full_regression": {
+            "stage": "final", "required_at": "release", "candidate_bound": True,
+            "command": ["python3", "-c", "print('full')"],
+            "inputs": ["src"],
+        },
+    })
+
+    # 需求确认（analysis + manual + development）未 fresh 时冻结被阻断
+    with pytest.raises(GovernanceError, match="requirement_confirmation"):
+        freeze_candidate(tmp_path, "demo")
+
+    # 补上需求确认人工证据后，其余 development/merge 门禁可执行并冻结
+    record_manual_evidence(
+        change / "mase-state.yaml",
+        "requirement_confirmation",
+        "reviewer@example",
+        "需求已确认",
+        "thread-1",
+    )
+    for gate in ("related_tests", "api_contract", "p0_e2e"):
+        execute_defined_gate(tmp_path, "demo", gate)
+
+    candidate = freeze_candidate(tmp_path, "demo")
+    assert candidate.id
 
 
 def test_dynamic_gate_requires_selected_tests_placeholder(tmp_path):

@@ -19,6 +19,7 @@ from mase_cli.evidence import (
     run_gate,
 )
 from mase_cli.profiles import ProfileRegistry
+from mase_cli.layout import candidate_change_path
 from mase_cli.schema import GovernanceError, load_yaml_document, validate_payload
 from mase_cli.state import ChangeState, EvidenceRecord, PASSING_GATE_STATES, inspect_change_status
 from mase_cli.test_selection import (
@@ -205,9 +206,7 @@ class GateExecution:
 
 
 def _safe_change(root: Path, name: str) -> Path:
-    if Path(name).name != name or name in {"", ".", ".."}:
-        raise GovernanceError("change name must be a single safe path component", code="invalid_name")
-    change = root / "openspec" / "changes" / name
+    change = candidate_change_path(root, name)
     if not change.is_dir():
         raise GovernanceError(f"change does not exist: {name}", path=change, code="not_found")
     return change
@@ -774,6 +773,9 @@ def _candidate_inputs(root: Path, change: Path, definitions: GateDefinitions) ->
     impact_artifact = change / "impact-analysis.yaml"
     if impact_artifact.is_file():
         inputs.add(impact_artifact.relative_to(root).as_posix())
+    quality_artifact = change / "quality-contract.yaml"
+    if quality_artifact.is_file():
+        inputs.add(quality_artifact.relative_to(root).as_posix())
     return tuple(sorted(inputs))
 
 
@@ -798,6 +800,10 @@ def freeze_candidate(project_root: PathInput, change_name: str) -> Candidate:
                 f"cannot freeze candidate; impact reconciliation is {impact_report.reconciliation}",
                 code="blocked",
             )
+    if {"quality_contract", "quality_reconcile"} & set(report.required_gates):
+        from mase_cli.quality import quality_status
+
+        quality_status(change, require_complete=True)
     if not report.all_tasks_done:
         raise GovernanceError("cannot freeze candidate while tasks remain", code="blocked")
     if state.blockers:
@@ -895,6 +901,12 @@ def _scoped_inputs(
             relative = state.impact_analysis.get("artifact", "impact-analysis.yaml")
             artifact = state.path.parent / str(relative)
             inputs += (artifact.relative_to(state.path.parents[3]).as_posix(),)
+    from mase_cli.quality import QUALITY_GATES
+
+    if definition.name in QUALITY_GATES:
+        artifact = state.path.parent / "quality-contract.yaml"
+        if artifact.is_file():
+            inputs += (artifact.relative_to(state.path.parents[3]).as_posix(),)
     return tuple(dict.fromkeys(inputs))
 
 
@@ -981,6 +993,25 @@ def _selected_inputs(root: Path, selection: Optional[TestSelection]) -> tuple[st
         if candidate.exists():
             values.append(selector)
     return tuple(dict.fromkeys(values))
+
+
+def effective_gate_inputs(
+    root: Path,
+    definition: GateDefinition,
+    state: ChangeState,
+    scope: str,
+    *,
+    selection: Optional[TestSelection] = None,
+) -> tuple[str, ...]:
+    """Return the complete cache-key inputs used by Gate Runner and status."""
+
+    resolved_selection = selection
+    if resolved_selection is None and (definition.test_tiers or definition.test_ids):
+        resolved_selection = _selection_for_gate(root, definition, state, scope)
+    return tuple(dict.fromkeys(
+        _scoped_inputs(definition, state, scope)
+        + _selected_inputs(root, resolved_selection)
+    ))
 
 
 def _materialize_command(
@@ -1177,9 +1208,7 @@ def execute_defined_gate(
                 code="authority",
             )
     selection = _selection_for_gate(root, definition, state, scope)
-    scoped_inputs = tuple(dict.fromkeys(
-        _scoped_inputs(definition, state, scope) + _selected_inputs(root, selection)
-    ))
+    scoped_inputs = effective_gate_inputs(root, definition, state, scope, selection=selection)
     if explicit_inputs and tuple(explicit_inputs) != scoped_inputs:
         raise GovernanceError("explicit inputs conflict with canonical gate definition", code="conflict")
     if explicit_artifacts and tuple(explicit_artifacts) != definition.artifacts:
